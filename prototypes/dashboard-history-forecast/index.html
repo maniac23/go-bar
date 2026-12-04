@@ -1,0 +1,1815 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoBar — usage history and forecast prototype</title>
+<style>
+  :root{
+    --desk1:#dfe4ea; --desk2:#eef0f2;
+    --surface:rgba(250,250,250,.9);
+    --ink:#1D1D1F; --ink2:#6E6E73; --ink3:rgba(60,60,67,.42);
+    --sep:rgba(60,60,67,.13); --cell:rgba(60,60,67,.14); --inset:rgba(120,120,128,.10);
+    --accent:#0A84FF; --link:#0066CC; --fill:#0066CC; --warn:#FF9500; --ok:#34C759; --bad:#FF3B30;
+    --notice:rgba(255,149,0,.12); --noticeInk:#8A5300;
+    --toolbar:rgba(255,255,255,.72); --toolbarBorder:rgba(0,0,0,.09);
+    --seg:rgba(120,120,128,.12); --segActive:#FFFFFF;
+    --shadow:0 18px 44px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.06);
+  }
+  html[data-theme="dark"]{
+    --desk1:#1c1e21; --desk2:#2b2e31;
+    --surface:rgba(38,38,40,.86);
+    --ink:#F5F5F7; --ink2:rgba(235,235,245,.6); --ink3:rgba(235,235,245,.38);
+    --sep:rgba(235,235,245,.14); --cell:rgba(235,235,245,.16); --inset:rgba(120,120,128,.22);
+    --accent:#0A84FF; --link:#4DA3FF; --fill:#0A6AD6; --warn:#FF9F0A; --ok:#30D158; --bad:#FF453A;
+    --notice:rgba(255,159,10,.16); --noticeInk:#FFB340;
+    --toolbar:rgba(30,30,32,.74); --toolbarBorder:rgba(255,255,255,.12);
+    --seg:rgba(120,120,128,.22); --segActive:#3A3A3C;
+    --shadow:0 18px 44px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    min-height:100vh;
+    background:linear-gradient(165deg,var(--desk1),var(--desk2));
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;align-items:center;
+    padding:0 0 40px;
+  }
+  button,a{font:inherit;color:inherit}
+  button{background:none;border:0;cursor:pointer}
+  a{color:inherit}
+  button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  b{font-weight:500}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+  .proto{position:sticky;top:0;z-index:30;width:100%;background:var(--toolbar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:.5px solid var(--toolbarBorder)}
+  .proto-inner{max-width:1200px;margin:0 auto;padding:7px 16px;display:flex;align-items:center;justify-content:center;gap:8px 16px;flex-wrap:wrap}
+  .toolgroup{display:flex;align-items:center;gap:6px}
+  .gl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+  .pills{display:flex;gap:2px;background:var(--seg);border-radius:999px;padding:3px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;min-height:24px;font-size:11px;color:var(--ink);border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .pill:hover{color:var(--ink)}
+  .pill[aria-pressed="true"]{background:var(--fill);color:#fff}
+
+  .dashboard{
+    width:min(720px,calc(100vw - 48px));margin:28px auto 0;
+    background:var(--surface);
+    -webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);
+    border:.5px solid var(--sep);border-radius:12px;
+    box-shadow:var(--shadow);padding:28px 16px 30px;color:var(--ink);
+  }
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .head-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .seg{display:flex;background:var(--seg);border-radius:7px;padding:2px;gap:2px}
+  .seg button{min-height:26px;font-size:11px;padding:4px 9px;border-radius:5px;color:var(--ink);border:.5px solid transparent}
+  .seg button[aria-pressed="true"]{background:var(--segActive);color:var(--ink);border-color:var(--sep)}
+  .fresh{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .dot.amber{background:var(--warn)}
+  .dot.grey{background:var(--ink3)}
+  .dot.red{background:var(--bad)}
+
+  .totals{margin-top:7px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .totals b{font-weight:500;color:var(--ink)}
+  .coverage{font-weight:500;color:var(--ink2)}
+
+  .meter{margin-top:9px}
+  .meter-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  .meter-line{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+  .allowance-value{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+  .meter-label{font-size:11px;color:var(--ink2)}
+  .allowance-reset{font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .allowance-cells{display:flex;gap:2px;height:14px;margin-top:7px}
+  .acell{flex:1;background:var(--cell);border-radius:1px;position:relative;overflow:hidden}
+  .acell i{display:block;height:100%;width:100%;background:var(--accent);border-radius:1px}
+  .acell.partial i{width:60%}
+  .acell.proj{background:rgba(255,149,0,.2);outline:1px solid var(--noticeInk);outline-offset:-1px}
+
+  .notice{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:var(--notice);color:var(--noticeInk);border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.45;margin-top:9px}
+  .notice.neutral{background:var(--inset);color:var(--ink2)}
+  .notice-text{min-width:0}
+  .notice button,.notice a{display:inline-flex;align-items:center;min-height:24px;font:inherit;font-weight:600;color:inherit;padding:6px 2px;margin:-6px -2px;text-decoration:underline;text-underline-offset:2px;flex:none;white-space:nowrap}
+  .notice button[disabled]{opacity:.7;cursor:default;text-decoration:none}
+  .notice-side{display:flex;align-items:center;gap:2px;flex:none}
+  .notice .notice-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;min-height:22px;padding:0;margin:-2px -4px -2px 2px;font-size:15px;line-height:1;font-weight:400;text-decoration:none;border-radius:5px;opacity:.8}
+  .notice .notice-x:hover{opacity:1;background:var(--cell)}
+
+  .charts{margin-top:14px;outline:none;position:relative}
+  .panel{height:120px;display:flex;flex-direction:column}
+  .panel+.panel{margin-top:14px}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--ink2);height:18px;flex:none}
+  .panel-head .lbl{font-weight:500;color:var(--ink)}
+  .peak{font-variant-numeric:tabular-nums}
+  .plot{position:relative;flex:1;display:flex;align-items:flex-end;border-bottom:.5px solid var(--sep)}
+  .slots{display:flex;align-items:flex-end;width:100%;height:100%;position:relative;z-index:1}
+  .slot{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;cursor:pointer}
+  .bar{width:58%;max-width:22px;min-width:3px;min-height:3px;background:var(--accent);border-radius:1px 1px 0 0}
+  .slot.today .bar{opacity:1;border-top:1px dashed var(--ink2)}
+  .slot.missing .bar{display:none}
+  .tick{width:5px;max-width:5px;min-width:5px;height:5px;border:1px solid var(--ink3);border-radius:1px;background:transparent}
+  .band{position:absolute;top:0;bottom:0;box-sizing:border-box;z-index:2;pointer-events:none;border-radius:1px;transition:left .09s ease,width .09s ease}
+  .band.pinned{border:1px solid var(--accent)}
+  .band.hover{border:1px dashed var(--accent)}
+  .gap-band{position:absolute;top:0;bottom:0;z-index:0;pointer-events:none;background-image:radial-gradient(var(--cell) 1px,transparent 1.2px);background-size:5px 5px;border-right:.5px solid var(--sep)}
+  .gap-band span{position:absolute;left:7px;bottom:2px;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .window-line{position:absolute;top:18px;bottom:0;width:1px;background:var(--ink3);pointer-events:none;z-index:2}
+  .window-tag{position:absolute;left:4px;top:-18px;font-size:11px;font-weight:500;color:var(--ink2);white-space:nowrap}
+
+  .axis{position:relative;height:17px;margin-top:7px}
+  .axis span{position:absolute;top:0;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums;transform:translateX(-50%);white-space:nowrap}
+  .axis span.first{transform:none}
+  .axis span.last{transform:translateX(-100%)}
+  .axis-note{margin-top:3px;font-size:11px;color:var(--ink2)}
+  .gap-note{margin-top:2px;font-size:11px;color:var(--ink2)}
+  .history-help{margin-top:4px}
+  .history-help summary{display:inline-flex;align-items:center;min-height:28px;font-size:11px;color:var(--ink2);cursor:pointer;list-style:none}
+  .history-help summary::-webkit-details-marker{display:none}
+  .history-help summary::after{content:"+";font-size:12px;line-height:1;color:var(--ink2);width:9px;text-align:center;margin-left:4px}
+  .history-help[open] summary::after{content:"−"}
+  .history-help div{margin-top:2px;padding:8px 10px;background:var(--inset);border-radius:7px;font-size:12px;line-height:1.5;color:var(--ink2);max-width:60ch}
+  .history-help p+p{margin-top:5px}
+
+  .table-details{margin-top:6px}
+  .table-details summary{min-height:28px;padding:3px 0;font-size:11px;color:var(--ink2);cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:5px}
+  .table-details summary::-webkit-details-marker{display:none}
+  .table-details summary::before{content:"+";font-size:12px;line-height:1;color:var(--ink2);width:9px;text-align:center}
+  .table-details[open] summary::before{content:"−"}
+  .table-scroll{margin-top:7px}
+  table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:5px 0;border-bottom:.5px solid var(--sep);color:var(--ink2)}
+  th:first-child,td:first-child{text-align:left;color:var(--ink)}
+  th{font-weight:400;color:var(--ink2)}
+
+  .detail{margin-top:12px;padding-top:9px;border-top:.5px solid var(--sep);min-height:58px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+  .detail-date{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .so-far{font-size:11px;font-weight:400;color:var(--ink2);margin-left:6px;letter-spacing:0}
+  .preview-tag{font-size:11px;font-weight:500;color:var(--ink2);margin-left:6px;letter-spacing:0}
+  .pinned-tag{font-size:11px;font-weight:600;color:var(--link);margin-left:6px;letter-spacing:0}
+  .unpin{display:inline-flex;align-items:center;min-height:24px;margin-left:6px;padding:0;font-size:11px;font-weight:500;color:var(--link);text-decoration:underline;text-underline-offset:2px;letter-spacing:0}
+  .detail-metrics{display:flex;flex-wrap:wrap;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .detail-metrics span+span::before{content:"·";color:var(--ink3);margin:0 8px}
+  .detail-metrics b{font-weight:500;color:var(--ink)}
+  .detail-models{display:grid;grid-template-columns:52px repeat(2,minmax(0,1fr));gap:2px 20px;font-size:11px;line-height:1.45;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .detail-models-label{grid-row:1/span 2;align-self:start;font-weight:600;color:var(--ink2)}
+  .detail-model{display:flex;align-items:baseline;justify-content:flex-start;gap:7px;min-width:0}
+  .detail-model-name{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .detail-model-pct{flex:none;color:var(--ink);font-weight:500}
+
+  .ledger{margin-top:18px}
+  .ledger-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .ledger-head h3{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .ledger-head .note{font-size:11px;color:var(--ink2)}
+  .ledger-cols,.ledger-row{display:grid;grid-template-columns:minmax(0,1fr) 76px 84px 88px;gap:12px;align-items:end}
+  .ledger-cols{padding:7px 0 6px;border-bottom:.5px solid var(--sep);font-size:11px;color:var(--ink2)}
+  .ledger-cols .num{text-align:right}
+  .ledger-cols .col-note{display:block;font-weight:400;color:var(--ink2)}
+  .ledger-cols .model-col{display:flex;justify-content:space-between;gap:8px;min-width:0}
+  .ledger-row{padding:7px 0;align-items:center}
+  .ledger-row:hover{background:transparent}
+  .ledger-row .model{min-width:0}
+  .ledger-row .name-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+  .ledger-row .name-wrap{display:flex;align-items:baseline;gap:5px;min-width:0;flex:1}
+  .ledger-row .name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ledger-row .share{font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums;flex:none}
+  .ledger-row .share-unit{display:none}
+  .ledger-row .free{font-size:11px;color:var(--ink2);flex:none;white-space:nowrap}
+  .ledger-row .track{height:4px;background:var(--cell);border-radius:1px;margin-top:5px;overflow:hidden}
+  .ledger-row .track i{display:block;height:100%;background:var(--accent);border-radius:1px}
+  .ledger-row .num{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+  .ledger-row .num.zero{color:var(--ink2)}
+  .footnote{margin-top:7px;font-size:11px;color:var(--ink2)}
+
+  .state-block{margin-top:14px;padding:14px;background:var(--inset);border-radius:7px}
+  .state-block h3{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .state-block p{margin-top:4px;font-size:12px;line-height:1.45;color:var(--ink2);max-width:54ch}
+  .state-meta{margin-top:6px;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .state-block .state-check{margin-top:7px;font-size:12px;color:var(--ink)}
+  .primary{display:inline-flex;align-items:center;justify-content:center;min-height:28px;margin-top:12px;background:var(--fill);color:#fff;border-radius:7px;padding:6px 14px;font-size:12px;font-weight:500;text-decoration:none}
+  .primary:hover{filter:brightness(1.08)}
+  .state-block .secondary{display:inline-flex;align-items:center;min-height:28px;margin-left:12px;font-size:12px;color:var(--link);text-decoration:none}
+  .state-block .secondary:hover{text-decoration:underline}
+
+  .summary,.history{min-width:0}
+  .history{margin-top:28px}
+  .hero{display:block;margin-top:14px}
+  .hero-label{font-size:11px;color:var(--ink2);margin-bottom:1px}
+  .hero-line{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .hero-verdict{margin-top:4px;font-size:12px;line-height:1.45;color:var(--ink);max-width:46ch}
+  .hero-value{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+  .hero-value span{font-size:12px;font-weight:400;color:var(--ink2);margin-left:1px}
+  .hero-limit{font-size:11px;font-weight:500;line-height:1.2;color:var(--ink);padding:2px 7px;border:1px solid var(--warn);background:var(--notice);border-radius:999px;margin:0 0 1px}
+  .conf{display:inline-flex;align-items:center;gap:4px;min-height:28px;font-size:11px;line-height:1.2;color:var(--ink2);padding:5px 8px 5px 6px;margin:0 0 1px;border-radius:999px}
+  .conf:hover{color:var(--ink);background:var(--inset)}
+  .conf[aria-expanded="true"]{background:var(--inset);color:var(--ink)}
+  .conf[hidden]{display:none}
+  .conf svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.7;flex:none}
+  .forecast-meta{margin-top:3px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .forecast-alarm{margin-top:9px;padding:7px 9px;background:var(--notice);color:var(--noticeInk);border-radius:7px;font-size:11px;line-height:1.45}
+  .forecast-alarm b{font-weight:600}
+  .forecast-chart{margin-top:14px}
+  .forecast-chart svg{display:block;width:100%;height:auto}
+  .forecast-empty{margin-top:6px}
+  .forecast-empty h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .forecast-empty p{margin-top:4px;font-size:12px;line-height:1.45;color:var(--ink2);max-width:56ch}
+  .method{margin-top:9px;padding:9px 12px;background:var(--inset);border-radius:7px;font-size:11px;line-height:1.5;color:var(--ink2)}
+  .method p+p{margin-top:5px}
+  .method b{color:var(--ink);font-weight:600}
+  .method a{color:var(--link);text-decoration:none}
+  .method a:hover{text-decoration:underline}
+
+  .fc-grid{stroke:var(--sep);stroke-width:.75;shape-rendering:crispEdges}
+  .fc-observed{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+  .fc-dot{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
+  .fc-proj{fill:none;stroke:var(--noticeInk);stroke-width:1.5;stroke-dasharray:4 4;stroke-linecap:round}
+  .fc-proj-dot{fill:var(--noticeInk);stroke:var(--surface);stroke-width:1.5}
+  .fc-rail{fill:rgba(255,149,0,.2);fill:color-mix(in srgb,var(--warn) 20%,transparent);stroke:var(--noticeInk);stroke-width:1}
+  .fc-today{stroke:var(--ink3);stroke-width:1;stroke-dasharray:3 3}
+  .fc-reset{stroke:var(--sep);stroke-width:.75}
+  .fc-label,.fc-label-ink,.fc-label-axis{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+    font-variant-numeric:tabular-nums
+  }
+  .fc-label{fill:var(--ink2);font-size:11px}
+  .fc-label-ink{fill:var(--ink);font-size:12px;font-weight:600}
+  .fc-label-axis{fill:var(--ink2);font-size:11px}
+
+  .caption{margin-top:16px;font-size:11px;letter-spacing:.02em;color:var(--ink);text-align:center;line-height:1.5}
+
+  @media (prefers-reduced-motion:reduce){
+    .band{transition:none}
+  }
+  @media (max-width:600px){
+    .dashboard{width:calc(100vw - 24px);padding:22px 14px 26px}
+    .section-head{align-items:flex-start}
+    .ledger-cols,.ledger-row{grid-template-columns:minmax(0,1fr) 56px 64px 64px;gap:8px}
+    .ledger-cols{font-size:11px}
+    .ledger-cols .share-label{display:none}
+    .ledger-row .share-unit{display:inline}
+    .ledger-row .num{font-size:11px}
+    .ledger-row .name{font-size:12px}
+    .axis span.mid{display:none}
+    .ledger-row .name-row{flex-wrap:wrap;row-gap:1px}
+    .ledger-row .share{flex-basis:100%;text-align:right}
+    .peak-unit{display:none}
+    .detail-metrics{font-size:12px}
+  }
+</style>
+</head>
+<body>
+
+<div class="proto">
+  <div class="proto-inner">
+    <div class="toolgroup">
+      <span class="gl">History</span>
+      <div class="pills" role="group" aria-label="History range and state">
+        <button class="pill" type="button" data-range="7" aria-pressed="false">7 days</button>
+        <button class="pill" type="button" data-range="30" aria-pressed="true">30 days</button>
+        <button class="pill" type="button" data-history="partial" aria-pressed="false">Partial</button>
+        <button class="pill" type="button" data-history="stale" aria-pressed="false">Stale export</button>
+        <button class="pill" type="button" data-history="denied" aria-pressed="false">403 export</button>
+        <button class="pill" type="button" data-history="refreshing" aria-pressed="false">Refreshing</button>
+        <button class="pill" type="button" data-history="unavailable" aria-pressed="false">503</button>
+        <button class="pill" type="button" data-history="throttled" aria-pressed="false">429</button>
+        <button class="pill" type="button" data-history="unauthorized" aria-pressed="false">401</button>
+        <button class="pill" type="button" data-history="offline" aria-pressed="false">Offline</button>
+        <button class="pill" type="button" data-history="empty" aria-pressed="false">Empty</button>
+      </div>
+    </div>
+    <div class="toolgroup">
+      <span class="gl">Forecast</span>
+      <div class="pills" role="group" aria-label="Forecast state">
+        <button class="pill" type="button" data-forecast="normal" aria-pressed="true">Normal</button>
+        <button class="pill" type="button" data-forecast="warmup" aria-pressed="false">Warm-up</button>
+        <button class="pill" type="button" data-forecast="point" aria-pressed="false">Point</button>
+        <button class="pill" type="button" data-forecast="collapsed" aria-pressed="false">Collapsed</button>
+        <button class="pill" type="button" data-forecast="stale" aria-pressed="false">Stale</button>
+        <button class="pill" type="button" data-forecast="reset" aria-pressed="false">Reset</button>
+        <button class="pill" type="button" data-forecast="full" aria-pressed="false">100%</button>
+        <button class="pill" type="button" data-forecast="under" aria-pressed="false">Under 5%</button>
+      </div>
+    </div>
+    <div class="toolgroup">
+      <span class="gl">Theme</span>
+      <div class="pills" role="group" aria-label="Prototype appearance">
+        <button class="pill" type="button" data-theme-set="light" aria-pressed="true">Light</button>
+        <button class="pill" type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="dashboard">
+  <h1 class="sr">GoBar usage and forecast</h1>
+
+  <section class="summary" aria-labelledby="summary-title">
+    <div class="section-head">
+      <h2 id="summary-title">Monthly allowance</h2>
+      <div class="fresh"><span class="dot" id="meter-dot"></span><span id="allowance-read">Meter read 2 min ago</span></div>
+    </div>
+
+    <div class="notice" id="history-notice" hidden>
+      <span class="notice-text" id="history-notice-text" role="status" aria-live="polite" aria-atomic="true"></span>
+      <span class="notice-side"><span id="history-notice-action"></span><button class="notice-x" type="button" data-dismiss aria-label="Dismiss notice">×</button></span>
+    </div>
+
+    <div class="meter" id="allowance">
+      <div class="meter-head">
+        <div class="meter-line"><span class="allowance-value" id="allowance-value">68%</span><span class="meter-label">of your monthly allowance</span></div>
+        <span class="allowance-reset" id="allowance-reset">Resets Sun, Dec 13, 09:00 local</span>
+      </div>
+      <div class="allowance-cells" id="allowance-cells" aria-hidden="true"></div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-label">Projected at reset</div>
+      <div class="hero-line">
+        <div class="hero-value" id="forecast-value"></div>
+        <span class="hero-limit" id="forecast-limit" hidden>Full allowance</span>
+        <button class="conf" id="forecast-conf" type="button" aria-expanded="false" aria-controls="method"></button>
+      </div>
+      <p class="hero-verdict" id="forecast-verdict"></p>
+    </div>
+    <div class="forecast-empty" id="forecast-empty" hidden><h3></h3><p></p></div>
+    <p class="forecast-meta" id="forecast-meta"></p>
+
+    <div class="forecast-alarm" id="forecast-alarm" hidden></div>
+
+    <div class="state-block" id="history-denied" hidden>
+      <h3>History can’t update right now</h3>
+      <p>The usage export needs a key with Usage › Read. Add it in OpenCode Console › Settings › API keys, then check again. Your meter and forecast are current.</p>
+      <p class="state-meta">Showing the last successful export from yesterday, 18:02.</p>
+      <p class="state-check" id="history-denied-check" hidden></p>
+      <button class="primary" type="button" id="history-recheck-denied">Check again</button>
+      <a class="secondary" href="https://opencode.ai/console" target="_blank" rel="noreferrer">Open Console settings</a>
+    </div>
+
+    <div class="state-block" id="history-rejected" hidden>
+      <h3>OpenCode rejected this key</h3>
+      <p>Create a new key in the OpenCode Console, then paste it into GoBar Settings. Nothing is deleted.</p>
+      <p class="state-meta">Last successful export: yesterday, 18:02 · last meter reading: yesterday, 14:32.</p>
+      <p class="state-check" id="history-rejected-check" hidden></p>
+      <button class="primary" type="button" id="history-recheck">Check again</button>
+      <a class="secondary" href="https://opencode.ai/console" target="_blank" rel="noreferrer">Create new key</a>
+    </div>
+
+    <div class="forecast-chart" id="forecast-chart"></div>
+    <div class="method" id="method" hidden tabindex="-1" role="region" aria-label="How the forecast was calculated"></div>
+  </section>
+
+  <section class="history" aria-labelledby="history-title">
+    <div class="section-head">
+      <h2 id="history-title">Usage history</h2>
+      <div class="head-tools">
+        <div class="seg" id="range-group" role="group" aria-label="History range">
+          <button type="button" data-range="7" aria-pressed="false">7 days</button>
+          <button type="button" data-range="30" aria-pressed="true">30 days</button>
+        </div>
+        <div class="fresh"><span class="dot" id="history-dot"></span><span id="history-fresh" aria-live="polite" aria-atomic="true">History updated 2 min ago</span></div>
+      </div>
+    </div>
+
+    <div class="state-block" id="history-empty" hidden>
+      <h3>No usage history yet</h3>
+      <p>No usage export has succeeded for this account. The first export usually appears within a minute. Your meter and forecast are unaffected.</p>
+      <p class="state-meta" id="history-empty-meta">Last attempt: none yet.</p>
+      <button class="primary" type="button" id="history-empty-refresh">Refresh</button>
+      <a class="secondary" href="https://opencode.ai/console" target="_blank" rel="noreferrer">Open Console settings</a>
+    </div>
+
+    <p class="totals" id="history-totals"></p>
+
+    <div id="history-body">
+      <div class="charts" id="charts" tabindex="0" role="group" aria-label="Daily requests and tokens. Use the left and right arrow keys to move between days, then press Enter to pin a day.">
+        <div class="panel">
+          <div class="panel-head"><span class="lbl">Requests</span><span class="peak" id="requests-peak"></span></div>
+          <div class="plot" id="requests-plot">
+            <div class="band pinned"></div><div class="band hover"></div><div class="slots"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="lbl">Tokens</span><span class="peak" id="tokens-peak"></span></div>
+          <div class="plot" id="tokens-plot">
+            <div class="band pinned"></div><div class="band hover"></div><div class="slots"></div>
+          </div>
+        </div>
+        <div class="window-line" id="window-line" hidden></div>
+      </div>
+
+      <div class="axis" id="axis"></div>
+      <div class="detail" id="detail" aria-live="polite" aria-atomic="true"></div>
+      <p class="axis-note">Days are local. OpenCode reports by UTC day, so a day can include a little of its neighbor.</p>
+      <p class="gap-note" id="history-gaps" hidden></p>
+
+      <details class="history-help">
+        <summary>What am I looking at?</summary>
+        <div>
+          <p>Requests and tokens are daily totals. A hollow mark means no records for that day; for today, it means the export hasn’t run yet. A dashed top means today is still in progress. A dotted area means no history before your first export.</p>
+          <p>Days are local; OpenCode groups by UTC day, so a day can include a little of its neighbor.</p>
+          <p>Token share is a share of tokens, not spend. List price is what these tokens would cost at published rates, not your allowance. Free models are marked Free and cost $0.</p>
+        </div>
+      </details>
+
+      <details class="table-details">
+        <summary>Show as table</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Date</th><th>Requests</th><th>Tokens</th><th>List price</th></tr></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="ledger">
+        <div class="ledger-head"><h3 id="ledger-title">Last 30 days by model</h3><span class="note">Ranked by tokens</span></div>
+        <div class="ledger-cols">
+          <span class="model-col"><span>Model</span><span class="share-label">share of tokens</span></span>
+          <span class="num">Requests</span>
+          <span class="num">Tokens</span>
+          <span class="num">List price<span class="col-note">not allowance</span></span>
+        </div>
+        <div id="ledger-rows"></div>
+        <p class="footnote">Token share, not spend. List price is what these tokens would cost at published rates.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<p class="caption">Prototype for issue #13 · content only · navigation and Models in #14 · sample data</p>
+<p id="chart-sr" class="sr" aria-live="polite"></p>
+<p id="status-sr" class="sr" aria-live="polite" aria-atomic="true"></p>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var DATA = [
+    { r: 420,  t: 3.2 },  { r: 510,  t: 4.1 },  { r: 380,  t: 2.8 },  { r: 420,  t: 3.1 },
+    { r: 980,  t: 8.8 },  { r: 720,  t: 6.4 },  { r: 640,  t: 5.2 },  { r: 1320, t: 5.4 },
+    { r: 460,  t: 3.9 },  { r: 390,  t: 3.1 },  { r: 610,  t: 5.4 },  { r: 840,  t: 7.6 },
+    { r: 1100, t: 10.1 }, { r: 1100, t: 19.4 }, { r: 680,  t: 5.6 },  { r: 520,  t: 4.2 },
+    { r: 470,  t: 3.6 },  { r: 590,  t: 4.9 },  { r: 760,  t: 6.8 },  { r: 1180, t: 10.6 },
+    { r: 1940, t: 8.2 },  { r: 720,  t: 6.1 },  { r: 610,  t: 5.0 },  { r: 1890, t: 18.2 },
+    { r: 760,  t: 6.5 },  { r: 1310, t: 11.8 }, { r: 880,  t: 7.9 },  { r: 1640, t: 14.9 },
+    { r: 690,  t: 5.8 },  { r: 1284, t: 8.4 }
+  ];
+
+  var MODELS = [
+    { name: 'Claude Sonnet 4.5', reqShare: 0.38, tokShare: 0.46, rate: 1.15, free: false },
+    { name: 'GPT-5.2 Codex',     reqShare: 0.27, tokShare: 0.24, rate: 0.90, free: false },
+    { name: 'Gemini 3 Pro',      reqShare: 0.18, tokShare: 0.14, rate: 0.45, free: false },
+    { name: 'Claude Opus 4.1',   reqShare: 0.08, tokShare: 0.09, rate: 3.20, free: false },
+    { name: 'Qwen3 Coder',       reqShare: 0.09, tokShare: 0.07, rate: 0,    free: true  }
+  ];
+
+  var RATE = MODELS.reduce(function (sum, m) { return sum + m.tokShare * m.rate; }, 0);
+
+  var DAYS = DATA.map(function (v, i) {
+    var d = new Date(2026, 10, 5, 12, 0, 0);
+    d.setDate(d.getDate() + i);
+    return { date: d, r: v.r, t: v.t };
+  });
+
+  var TODAY = DAYS[DAYS.length - 1].date;
+  var RESET = new Date(2026, 11, 13, 9, 0, 0);
+  var RESET_LABEL = 'Sun, Dec 13, 09:00 local';
+  var RESET_SHORT = 'Sun, Dec 13';
+  var WINDOW_START = new Date(2026, 10, 13, 9, 0, 0);
+  var COVERAGE_START = 18;
+  var ALLOWANCE = 68;
+  var NEXT_RESET_LABEL = 'Fri, Jan 4, 09:00 local';
+  var NEXT_RESET_SHORT = 'Fri, Jan 4';
+  var NEW_WINDOW_START = new Date(2026, 11, 4, 9, 0, 0);
+  var LAST_EXPORT = 'yesterday, 18:02';
+  var LAST_KNOWN = ['stale', 'denied', 'refreshing', 'unavailable', 'throttled', 'unauthorized', 'offline'];
+
+  var state = {
+    history: 'normal',
+    forecast: 'normal',
+    range: 30,
+    pinned: DAYS.length - 1,
+    cursor: DAYS.length - 1,
+    refreshed: false,
+    returnTo: null,
+    refreshFailed: false,
+    noticeDismissed: false,
+    userPinned: false,
+    chartKind: 'normal'
+  };
+
+  var refreshTimer = null;
+  var emptyTimer = null;
+
+  function getReading() {
+    var pct = 68;
+    if (state.forecast === 'under') pct = 2;
+    if (state.forecast === 'reset') pct = 0;
+    var read = '2 min ago';
+    var stale = false;
+    if (state.forecast === 'reset') {
+      read = 'just now';
+    } else if (state.forecast === 'stale' || state.history === 'offline' || state.history === 'unauthorized') {
+      read = 'yesterday, 14:32 local';
+      stale = true;
+    }
+    var reset = state.forecast === 'reset';
+    return {
+      pct: pct,
+      read: read,
+      stale: stale,
+      resetLabel: reset ? NEXT_RESET_LABEL : RESET_LABEL,
+      resetShort: reset ? NEXT_RESET_SHORT : RESET_SHORT,
+      windowStart: reset ? NEW_WINDOW_START : WINDOW_START
+    };
+  }
+
+  function effectiveForecastKey() {
+    return getReading().stale && state.forecast === 'normal' ? 'stale' : state.forecast;
+  }
+
+  function assertCoherent(reading, key) {
+    if (reading.pct < 0 || reading.pct > 100) console.error('Meter reading outside 0–100');
+    if (key === 'under' && reading.pct >= 5) console.error('Under-5 forecast with meter at ' + reading.pct + '%');
+    if (key === 'reset' && reading.pct !== 0) console.error('Reset forecast with meter at ' + reading.pct + '%');
+    if (key === 'stale' && !reading.stale) console.error('Stale forecast with a fresh meter reading');
+    var meter = $('allowance-value');
+    if (meter && meter.textContent !== reading.pct + '%') {
+      console.error('Meter says ' + meter.textContent + ' while the shared reading is ' + reading.pct + '%');
+    }
+  }
+
+  function fmtInt(n) { return Math.round(n).toLocaleString('en-US'); }
+
+  function fmtM(m) {
+    if (!m) return '0';
+    if (m >= 100) return m.toFixed(1).replace(/\.0$/, '') + 'M';
+    return m.toFixed(1) + 'M';
+  }
+
+  function money(v) { return v === 0 ? '$0' : '$' + v.toFixed(2); }
+  function fmtAxis(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function fmtDetail(d) { return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function isToday(d) { return d.getTime() === TODAY.getTime(); }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function visibleDays() {
+    var n = state.range;
+    var start = DAYS.length - n;
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var d = DAYS[start + i];
+      var idx = start + i;
+      var outside = state.history === 'partial' && idx < COVERAGE_START;
+      var lastKnown = LAST_KNOWN.indexOf(state.history) !== -1;
+      var missing = !outside && (
+        (state.history === 'partial' && idx === 26) ||
+        (lastKnown && i === n - 1)
+      );
+      out.push({ date: d.date, r: d.r, t: d.t, missing: missing, outside: outside });
+    }
+    return out;
+  }
+
+  function clampSelection(n) {
+    if (state.pinned > n - 1) state.pinned = n - 1;
+    if (state.cursor > n - 1) state.cursor = n - 1;
+  }
+
+  function resetSelection() {
+    var vis = visibleDays();
+    var idx = vis.length - 1;
+    while (idx > 0 && (vis[idx].missing || vis[idx].outside)) idx--;
+    state.pinned = idx;
+    state.cursor = idx;
+    state.userPinned = false;
+  }
+
+  function render() {
+    renderHistory();
+    renderForecast();
+    syncPills();
+    assertCoherent(getReading(), effectiveForecastKey());
+  }
+
+  function renderHistoryNotice() {
+    var notice = $('history-notice');
+    var text = $('history-notice-text');
+    var action = $('history-notice-action');
+    var dot = $('history-dot');
+    var fresh = $('history-fresh');
+    var body = $('history-body');
+    var name = state.history;
+    var showNotice = ['stale', 'refreshing', 'unavailable', 'throttled', 'offline'].indexOf(name) !== -1;
+
+    notice.className = 'notice' + (name === 'refreshing' ? ' neutral' : '');
+    notice.hidden = !showNotice || state.noticeDismissed;
+    body.setAttribute('aria-busy', name === 'refreshing' ? 'true' : 'false');
+    text.textContent = '';
+    action.innerHTML = '';
+    dot.className = 'dot';
+
+    if (name === 'stale') {
+      var reading = getReading();
+      text.textContent = 'History is from ' + LAST_EXPORT + '. ' +
+        (reading.stale ? 'The meter reading is also from ' + reading.read + '.' : 'The meter and forecast are current.');
+      action.innerHTML = '<button type="button" data-refresh>Refresh</button>';
+      dot.className += ' amber';
+      fresh.textContent = 'History from yesterday';
+    } else if (name === 'refreshing') {
+      text.textContent = 'Showing the last successful export from ' + LAST_EXPORT + '.';
+      dot.className += ' grey';
+      fresh.textContent = 'Refreshing · started just now';
+    } else if (name === 'unavailable') {
+      text.textContent = 'Usage export is temporarily unavailable. Showing the last successful export from ' + LAST_EXPORT + '.';
+      action.innerHTML = '<button type="button" data-refresh>Retry</button>';
+      dot.className += ' amber';
+      fresh.textContent = 'Export unavailable';
+    } else if (name === 'throttled') {
+      text.textContent = 'OpenCode is rate-limiting the export. Showing the last successful export from ' + LAST_EXPORT + '.';
+      action.innerHTML = '<button type="button" data-retry>Retry in 2 minutes</button>';
+      dot.className += ' amber';
+      fresh.textContent = 'Rate-limited';
+    } else if (name === 'unauthorized') {
+      dot.className += ' red';
+      fresh.textContent = 'Key rejected';
+    } else if (name === 'offline') {
+      text.textContent = 'You’re offline. Showing the last successful export from ' + LAST_EXPORT + '.';
+      action.innerHTML = '<button type="button" data-refresh>Retry</button>';
+      dot.className += ' amber';
+      fresh.textContent = 'Offline';
+    } else if (name === 'denied') {
+      dot.className += ' red';
+      fresh.textContent = 'Permission needed';
+    } else if (name === 'empty') {
+      dot.className += ' grey';
+      fresh.textContent = 'Waiting for first export';
+    } else {
+      var r = getReading();
+      if (r.stale) {
+        dot.className += ' amber';
+        fresh.textContent = 'Meter read ' + r.read;
+      } else {
+        fresh.textContent = 'History updated ' + (state.refreshed ? 'just now' : '2 min ago');
+      }
+    }
+
+    if (showNotice && state.refreshFailed) {
+      text.textContent = 'Retry failed just now. ' + text.textContent;
+      fresh.textContent = 'Retry failed';
+    }
+  }
+
+  function renderHistory() {
+    var body = $('history-body');
+    var empty = $('history-empty');
+    var denied = $('history-denied');
+    var rejected = $('history-rejected');
+    var allowance = $('allowance');
+    var showBody = state.history !== 'empty';
+
+    body.hidden = !showBody;
+    empty.hidden = state.history !== 'empty';
+    denied.hidden = state.history !== 'denied';
+    rejected.hidden = state.history !== 'unauthorized';
+    allowance.hidden = false;
+    $('range-group').hidden = !showBody;
+    $('history-totals').hidden = !showBody;
+    if (state.history === 'empty') startEmptyChecks(); else clearEmptyChecks();
+
+    renderHistoryNotice();
+    renderAllowance();
+
+    if (!showBody) return;
+
+    var vis = visibleDays();
+    clampSelection(vis.length);
+
+    var reading = getReading();
+    var recorded = 0;
+    var beforeWindow = 0;
+    var sumR = 0;
+    var sumT = 0;
+    vis.forEach(function (d) {
+      if (d.outside) return;
+      if (d.date.getTime() < reading.windowStart.getTime()) beforeWindow++;
+      if (d.missing) return;
+      recorded++;
+      sumR += d.r;
+      sumT += d.t;
+    });
+
+    var period;
+    if (state.history === 'partial') {
+      period = recorded + ' days with records · today so far';
+    } else if (LAST_KNOWN.indexOf(state.history) !== -1) {
+      period = recorded + ' days, today not included';
+    } else {
+      period = recorded + ' days, including today so far';
+    }
+    if (beforeWindow) {
+      period += ' · ' + beforeWindow + ' days before the window start (' + fmtAxis(reading.windowStart) + ')';
+    }
+
+    $('history-totals').innerHTML =
+      '<b>' + fmtInt(sumR) + '</b> requests · <b>' + fmtM(sumT) + '</b> tokens · <span class="coverage">' + period + '</span>';
+
+    var lastKnown = LAST_KNOWN.indexOf(state.history) !== -1;
+    var notExported = lastKnown && vis.length > 0 && vis[vis.length - 1].missing;
+    var missingCount = vis.filter(function (d) {
+      return d.missing && !(notExported && isToday(d.date));
+    }).length;
+    var outsideCount = vis.filter(function (d) { return d.outside; }).length;
+    var gaps = $('history-gaps');
+    var gapBits = [];
+    if (outsideCount) gapBits.push('No history before ' + fmtAxis(DAYS[COVERAGE_START].date) + ' (' + outsideCount + ' days)');
+    if (missingCount) gapBits.push(missingCount + (missingCount === 1 ? ' day has no records (hollow mark)' : ' days have no records (hollow mark)'));
+    if (notExported) gapBits.push('Today hasn’t been exported yet (hollow mark)');
+    gaps.hidden = !gapBits.length;
+    gaps.textContent = gapBits.join(' · ');
+
+    renderBars(vis);
+    renderAxis(vis);
+    renderTable(vis);
+    renderDetail(vis[state.pinned]);
+    renderLedger(vis);
+    positionBands(vis.length);
+  }
+
+  function renderAllowance() {
+    var reading = getReading();
+    var pct = reading.pct;
+    var full = Math.floor(pct / 5);
+    var rem = pct % 5;
+    var span = projectedSpan();
+    var projFrom = span ? Math.min(19, Math.floor(span[0] / 5)) : -1;
+    var projTo = span ? Math.max(projFrom, Math.min(19, Math.ceil(span[1] / 5) - 1)) : -1;
+    var cells = [];
+    for (var i = 0; i < 20; i++) {
+      var cls = 'acell';
+      var inner = '';
+      if (i < full) {
+        inner = '<i></i>';
+      } else if (i === full && rem > 0) {
+        cls += ' partial';
+        inner = '<i style="width:' + (rem / 5 * 100) + '%"></i>';
+      }
+      if (i >= projFrom && i <= projTo) cls += ' proj';
+      cells.push('<span class="' + cls + '" aria-hidden="true">' + inner + '</span>');
+    }
+    var dot = $('meter-dot');
+    dot.className = 'dot' + (state.history === 'unauthorized' ? ' red' : reading.stale ? ' amber' : '');
+    $('allowance-value').textContent = pct + '%';
+    $('allowance-reset').textContent = 'Resets ' + reading.resetLabel;
+    $('allowance-read').textContent = 'Meter read ' + reading.read;
+    $('allowance-cells').innerHTML = cells.join('');
+  }
+
+  function projectedSpan() {
+    var key = effectiveForecastKey();
+    if (key === 'normal' || key === 'stale') return [85, 95];
+    if (key === 'point' || key === 'collapsed') return [90, 90];
+    if (key === 'full') return [100, 100];
+    return null;
+  }
+
+  function renderBars(vis) {
+    var reqMax = 0;
+    var tokMax = 0;
+    var reqPeak = null;
+    var tokPeak = null;
+    vis.forEach(function (d) {
+      if (d.missing || d.outside) return;
+      if (d.r > reqMax) { reqMax = d.r; reqPeak = d.date; }
+      if (d.t > tokMax) { tokMax = d.t; tokPeak = d.date; }
+    });
+
+    $('requests-peak').innerHTML = reqMax
+      ? 'Peak · ' + fmtInt(reqMax) + '<span class="peak-unit"> requests</span> (' + fmtAxis(reqPeak) + ')'
+      : '';
+    $('tokens-peak').innerHTML = tokMax
+      ? 'Peak · ' + fmtM(tokMax) + '<span class="peak-unit"> tokens</span> (' + fmtAxis(tokPeak) + ')'
+      : '';
+
+    fillPlot($('requests-plot'), vis, reqMax, 'r');
+    fillPlot($('tokens-plot'), vis, tokMax, 't');
+    renderGapBand($('requests-plot'), vis, true);
+    renderGapBand($('tokens-plot'), vis, false);
+
+    var line = $('window-line');
+    var reading = getReading();
+    var wi = -1;
+    for (var i = 0; i < vis.length; i++) {
+      if (vis[i].date.getTime() >= reading.windowStart.getTime()) { wi = i; break; }
+    }
+    if (wi > 0 && wi < vis.length - 1) {
+      line.hidden = false;
+      line.style.left = (wi / vis.length * 100) + '%';
+      line.innerHTML = '<span class="window-tag">This monthly window</span>';
+    } else {
+      line.hidden = true;
+      line.innerHTML = '';
+    }
+  }
+
+  function renderGapBand(plot, vis, labelled) {
+    var old = plot.querySelector('.gap-band');
+    if (old) old.parentNode.removeChild(old);
+    var n = vis.length;
+    var start = -1;
+    var count = 0;
+    for (var i = 0; i < n; i++) {
+      if (vis[i].outside) {
+        if (start < 0) start = i;
+        count++;
+      }
+    }
+    if (start < 0 || count === 0) return;
+    var el = document.createElement('div');
+    el.className = 'gap-band';
+    el.style.left = (start / n * 100) + '%';
+    el.style.width = (count / n * 100) + '%';
+    if (labelled) {
+      el.innerHTML = start + count < n
+        ? '<span>No history before ' + esc(fmtAxis(vis[start + count].date)) + '</span>'
+        : '<span>No history</span>';
+    }
+    plot.appendChild(el);
+  }
+
+  function fillPlot(plot, vis, max, key) {
+    var slots = plot.querySelector('.slots');
+    slots.innerHTML = vis.map(function (d, i) {
+      var missing = d.missing;
+      var outside = d.outside;
+      var val = d[key];
+      var h = (!missing && !outside && max > 0 && val > 0) ? Math.max(1.5, val / max * 100) : 0;
+      var cls = 'slot' + (outside ? ' outside' : '') + (missing ? ' missing' : '') + (isToday(d.date) ? ' today' : '');
+      var inner = outside
+        ? ''
+        : missing
+          ? '<i class="tick"></i>'
+          : '<i class="bar" style="height:' + h.toFixed(1) + '%"></i>';
+      return '<div class="' + cls + '" data-i="' + i + '" aria-hidden="true">' + inner + '</div>';
+    }).join('');
+  }
+
+  function renderAxis(vis) {
+    var n = vis.length;
+    var idx = [];
+    var step = n <= 7 ? 2 : (n <= 12 ? 4 : 7);
+    for (var i = 0; i < n; i += step) idx.push(i);
+    if (idx[idx.length - 1] !== n - 1) {
+      if (n - 1 - idx[idx.length - 1] < 2) idx.pop();
+      idx.push(n - 1);
+    }
+
+    $('axis').innerHTML = idx.map(function (i) {
+      var left = i === 0 ? '0' : (i === n - 1 ? '100%' : ((i + 0.5) / n * 100) + '%');
+      var cls = i === 0 ? 'first' : (i === n - 1 ? 'last' : 'mid');
+      var label = fmtAxis(vis[i].date) + (i === n - 1 && isToday(vis[n - 1].date) ? ' · Today' : '');
+      return '<span class="' + cls + '" style="left:' + left + '">' + label + '</span>';
+    }).join('');
+  }
+
+  function renderTable(vis) {
+    $('table-body').innerHTML = vis.map(function (d) {
+      var no = d.outside ? 'No history' : d.missing ? 'No records' : null;
+      return '<tr>' +
+        '<td>' + fmtDetail(d.date) + '</td>' +
+        '<td>' + (no || fmtInt(d.r)) + '</td>' +
+        '<td>' + (no ? '—' : fmtM(d.t)) + '</td>' +
+        '<td>' + (no ? '—' : money(d.t * RATE)) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function renderDetail(d, preview) {
+    if (!d) { $('detail').innerHTML = ''; return; }
+
+    var outside = d.outside;
+    var lastKnownToday = LAST_KNOWN.indexOf(state.history) !== -1 && isToday(d.date);
+    var tail = outside ? ' · No history' : lastKnownToday ? ' · Not exported yet' : d.missing ? ' · No records' : (isToday(d.date) ? ' · Today so far' : '');
+    var pinned = !preview && state.userPinned;
+    var dateHtml = '<div class="detail-date">' + fmtDetail(d.date) +
+      (tail ? '<span class="so-far">' + tail + '</span>' : '') +
+      (preview ? '<span class="preview-tag">Preview</span>' : '') +
+      (pinned ? '<span class="pinned-tag">Pinned</span><button class="unpin" type="button" data-unpin>Unpin</button>' : '') + '</div>';
+
+    var metrics;
+    if (outside) {
+      metrics = '<div class="detail-metrics"><span>History starts ' + fmtAxis(DAYS[COVERAGE_START].date) + '; this day is before your first export.</span></div>';
+    } else if (lastKnownToday) {
+      metrics = '<div class="detail-metrics"><span>Today’s export has not run yet. Showing the last successful export from ' + LAST_EXPORT + '.</span></div>';
+    } else if (d.missing) {
+      metrics = '<div class="detail-metrics"><span>No records in the export for this day.</span></div>';
+    } else {
+      metrics = '<div class="detail-metrics">' +
+        '<span><b>' + fmtInt(d.r) + '</b> requests</span>' +
+        '<span><b>' + fmtM(d.t * 0.06) + '</b> input</span>' +
+        '<span><b>' + fmtM(d.t * 0.04) + '</b> output</span>' +
+        '<span><b>' + fmtM(d.t * 0.90) + '</b> cache</span>' +
+        '<span><b>' + money(d.t * RATE) + '</b> list price</span>' +
+        '</div>';
+    }
+
+    var models = '';
+    if (!outside && !d.missing && !lastKnownToday) {
+      var top = MODELS.slice().sort(function (a, b) { return b.tokShare - a.tokShare; }).slice(0, 3);
+      var other = 1 - top.reduce(function (sum, m) { return sum + m.tokShare; }, 0);
+      models = '<div class="detail-models"><span class="detail-models-label">This day</span>' +
+        top.map(function (m) {
+          return '<span class="detail-model"><span class="detail-model-name">' + esc(m.name) + '</span><span class="detail-model-pct">' + Math.round(m.tokShare * 100) + '%</span></span>';
+        }).join('') +
+        '<span class="detail-model"><span class="detail-model-name">Other</span><span class="detail-model-pct">' + Math.round(other * 100) + '%</span></span></div>';
+    }
+
+    $('detail').innerHTML = dateHtml + metrics + models;
+  }
+
+  function renderLedger(vis) {
+    var rows = MODELS.map(function (m) {
+      var r = 0;
+      var t = 0;
+      vis.forEach(function (d) {
+        if (d.missing || d.outside) return;
+        r += Math.round(d.r * m.reqShare);
+        t += d.t * m.tokShare;
+      });
+      return { name: m.name, free: m.free, r: r, t: t, v: t * m.rate };
+    }).sort(function (a, b) { return b.t - a.t; });
+
+    var total = rows.reduce(function (sum, x) { return sum + x.t; }, 0) || 1;
+    var covered = 0;
+    var inScope = 0;
+    vis.forEach(function (d) {
+      if (d.outside) return;
+      inScope++;
+      if (!d.missing) covered++;
+    });
+    var recordNote = state.history === 'partial' && covered < inScope ? ' (' + covered + ' with records)' : '';
+    $('ledger-title').textContent = 'Last ' + state.range + ' days' + recordNote + ' by model';
+
+    $('ledger-rows').innerHTML = rows.map(function (x) {
+      var share = x.t / total * 100;
+      var width = Math.max(1, share);
+      var shareLabel = Math.max(1, Math.round(share));
+      return '<div class="ledger-row">' +
+        '<div class="model">' +
+          '<div class="name-row"><div class="name-wrap"><div class="name">' + esc(x.name) + '</div>' + (x.free ? '<span class="free">Free</span>' : '') + '</div><div class="share">' + shareLabel + '%<span class="share-unit"> tokens</span></div></div>' +
+          '<div class="track"><i style="width:' + width.toFixed(1) + '%"></i></div>' +
+        '</div>' +
+        '<div class="num">' + fmtInt(x.r) + '</div>' +
+        '<div class="num">' + fmtM(x.t) + '</div>' +
+        '<div class="num' + (x.free ? ' zero' : '') + '">' + (x.free ? '$0' : money(x.v)) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function positionBands(n) {
+    var count = n || 1;
+    var w = 100 / count;
+    document.querySelectorAll('.band.pinned').forEach(function (el) {
+      el.style.left = (state.pinned * w) + '%';
+      el.style.width = w + '%';
+    });
+    var showHover = state.cursor !== state.pinned;
+    document.querySelectorAll('.band.hover').forEach(function (el) {
+      el.style.display = showHover ? 'block' : 'none';
+      if (showHover) {
+        el.style.left = (state.cursor * w) + '%';
+        el.style.width = w + '%';
+      }
+    });
+  }
+
+  function announce(index) {
+    var vis = visibleDays();
+    var d = vis[index];
+    if (!d) return;
+    $('chart-sr').textContent = fmtDetail(d.date) + ': ' +
+      (d.outside ? 'no history' : d.missing ? 'no records' : fmtInt(d.r) + ' requests, ' + fmtM(d.t) + ' tokens') +
+      '. Press Enter to pin this day.';
+  }
+
+  function pin(index) {
+    var vis = visibleDays();
+    if (index < 0 || index >= vis.length) return;
+    state.pinned = index;
+    state.cursor = index;
+    state.userPinned = true;
+    renderDetail(vis[index]);
+    positionBands(vis.length);
+    $('chart-sr').textContent = fmtDetail(vis[index].date) + ': ' +
+      (vis[index].outside ? 'no history' : vis[index].missing ? 'no records' : fmtInt(vis[index].r) + ' requests, ' + fmtM(vis[index].t) + ' tokens') +
+      '. Pinned. Press Escape to unpin.';
+  }
+
+  function status(msg) {
+    $('status-sr').textContent = msg;
+  }
+
+  function dismissNotice() {
+    var notice = $('history-notice');
+    var hadFocus = notice.contains(document.activeElement);
+    state.noticeDismissed = true;
+    notice.hidden = true;
+    if (hadFocus) {
+      if (state.history === 'empty') {
+        $('history-title').setAttribute('tabindex', '-1');
+        $('history-title').focus();
+      } else {
+        $('charts').focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function resetKeyChecks() {
+    ['history-denied-check', 'history-rejected-check'].forEach(function (id) {
+      var el = $(id);
+      if (el) { el.hidden = true; el.textContent = ''; }
+    });
+    ['history-recheck-denied', 'history-recheck'].forEach(function (id) {
+      var el = $(id);
+      if (el) { el.disabled = false; el.textContent = 'Check again'; }
+    });
+  }
+
+  function checkKey(kind) {
+    var btn = $(kind === 'denied' ? 'history-recheck-denied' : 'history-recheck');
+    var line = $(kind === 'denied' ? 'history-denied-check' : 'history-rejected-check');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    status('Checking the key.');
+    setTimeout(function () {
+      btn.disabled = false;
+      btn.textContent = 'Check again';
+      if (line) {
+        line.hidden = false;
+        line.textContent = kind === 'denied'
+          ? 'Checked just now · the key still needs Usage › Read.'
+          : 'Checked just now · OpenCode still rejects this key. Nothing is deleted.';
+      }
+      status(kind === 'denied' ? 'The key still needs Usage Read.' : 'OpenCode still rejects this key.');
+    }, 900);
+  }
+
+  function refreshHistory(from) {
+    if (state.history === 'refreshing') return;
+    stopThrottle();
+    clearTimeout(refreshTimer);
+    state.returnTo = from || state.history;
+    state.refreshFailed = false;
+    state.noticeDismissed = false;
+    state.history = 'refreshing';
+    resetSelection();
+    render();
+    status('Refreshing history.');
+    refreshTimer = setTimeout(function () {
+      refreshTimer = null;
+      if (state.history !== 'refreshing') return;
+      if (state.returnTo === 'stale') {
+        state.history = 'normal';
+        state.refreshed = true;
+        status('History updated just now.');
+      } else {
+        state.history = state.returnTo || 'unavailable';
+        state.refreshFailed = true;
+        status('History is still unavailable.');
+      }
+      state.returnTo = null;
+      resetSelection();
+      render();
+      if (state.history === 'throttled') startThrottle();
+    }, 1100);
+  }
+
+  function refreshEmpty() {
+    if (emptyTimer) return;
+    clearEmptyChecks();
+    var block = $('history-empty');
+    var button = $('history-empty-refresh');
+    var meta = $('history-empty-meta');
+    block.setAttribute('aria-busy', 'true');
+    button.disabled = true;
+    button.textContent = 'Refreshing…';
+    meta.textContent = 'Checking for the first export…';
+    status('Refreshing history.');
+    emptyTimer = setTimeout(function () {
+      emptyTimer = null;
+      if (state.history !== 'empty') return;
+      block.setAttribute('aria-busy', 'false');
+      button.disabled = false;
+      button.textContent = 'Refresh';
+      meta.textContent = 'Last attempt: just now · no export yet.';
+      status('No usage history yet.');
+    }, 1100);
+  }
+
+  function resetEmptyAttempt() {
+    clearTimeout(emptyTimer);
+    emptyTimer = null;
+    clearEmptyChecks();
+    var block = $('history-empty');
+    var button = $('history-empty-refresh');
+    var meta = $('history-empty-meta');
+    if (block) block.setAttribute('aria-busy', 'false');
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Refresh';
+    }
+    if (meta) meta.textContent = 'Last attempt: none yet.';
+  }
+
+  var emptyCheckTimers = [];
+
+  function clearEmptyChecks() {
+    emptyCheckTimers.forEach(function (t) { clearTimeout(t); });
+    emptyCheckTimers = [];
+  }
+
+  function startEmptyChecks() {
+    clearEmptyChecks();
+    emptyCheckTimers.push(setTimeout(function () {
+      if (state.history !== 'empty') return;
+      $('history-empty-meta').textContent = 'Checked just now · no export yet.';
+    }, 2500));
+    emptyCheckTimers.push(setTimeout(function () {
+      if (state.history !== 'empty') return;
+      $('history-empty-meta').textContent = 'Checked twice, still no export. If it persists, check the key in the Console.';
+    }, 9000));
+  }
+
+  var throttleTimer = null;
+  var throttleEnd = 0;
+  var throttleAnnounced = false;
+
+  function stopThrottle() {
+    if (throttleTimer) {
+      clearInterval(throttleTimer);
+      throttleTimer = null;
+    }
+  }
+
+  function paintThrottle() {
+    var btn = document.querySelector('#history-notice [data-retry]');
+    if (!btn) return;
+    var left = Math.max(0, Math.ceil((throttleEnd - Date.now()) / 1000));
+    if (left > 0) {
+      btn.disabled = true;
+      btn.textContent = 'Retry in ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+    } else {
+      if (!throttleAnnounced) {
+        throttleAnnounced = true;
+        status('Retry now available.');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Retry now';
+      stopThrottle();
+    }
+  }
+
+  function startThrottle() {
+    stopThrottle();
+    throttleAnnounced = false;
+    throttleEnd = Date.now() + 120000;
+    paintThrottle();
+    throttleTimer = setInterval(paintThrottle, 1000);
+  }
+
+  var INFO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>';
+
+  var CONF = {
+    normal: {
+      value: '85–95', pct: true,
+      verdict: 'Likely to finish with 5–15% to spare.',
+      meta: '9 days left in this window',
+      conf: 'Medium confidence · from 9 days',
+      chart: 'normal',
+      method: '<p><b>Medium confidence.</b> 9 observed days; the fastest day is under 3× the slowest.</p><p>68% of your monthly allowance used. The dashed line projects to reset; the outlined range applies the slowest and fastest completed days to the 9 days left: 85–95%. Rounded to the nearest 5%.</p><p><a href="../../docs/adr/0001-forecast-method.md">How forecasting works</a></p>'
+    },
+    warmup: {
+      value: null, pct: false,
+      meta: '9 days left in this window',
+      conf: null,
+      chart: null,
+      empty: {
+        title: 'Not enough history yet',
+        body: 'GoBar needs 12 hours of meter readings and 3 readings that show an increase. It has 7 hours and 1 increase; at least 5 more hours, and the third increase depends on usage.'
+      },
+      method: null
+    },
+    point: {
+      value: '90', pct: true,
+      verdict: 'A single day suggests 90%; treat it as a rough estimate.',
+      meta: '9 days left in this window',
+      conf: 'Low confidence · from 1 day',
+      chart: 'point',
+      method: '<p><b>Low confidence.</b> One observed day; Medium needs three.</p><p>68% of your monthly allowance used. The projection extends the last 24 hours of pace to reset: 90%.</p><p><a href="../../docs/adr/0001-forecast-method.md">How forecasting works</a></p>'
+    },
+    collapsed: {
+      value: '90', pct: true,
+      verdict: 'Likely to finish with 10% to spare; the range collapsed to one step.',
+      meta: '9 days left in this window',
+      conf: 'Medium confidence · from 9 days',
+      chart: 'collapsed',
+      method: '<p><b>Medium confidence.</b> 9 observed days.</p><p>68% of your monthly allowance used. The slowest and fastest completed days round to the same 5%, so the forecast is one 90% at reset.</p><p><a href="../../docs/adr/0001-forecast-method.md">How forecasting works</a></p>'
+    },
+    stale: {
+      value: '85–95', pct: true,
+      verdict: 'The last reading suggests 85–95%. It updates when a fresh reading arrives.',
+      meta: '9 days left in this window',
+      conf: 'Low confidence · old reading',
+      chart: 'stale',
+      method: '<p><b>Low confidence.</b> The meter reading is stale.</p><p>As of yesterday, 14:32: 68% of your monthly allowance used; 85–95% at reset. The projection is kept until a fresh reading arrives, then confidence is recalculated.</p><p><a href="../../docs/adr/0001-forecast-method.md">How forecasting works</a></p>'
+    },
+    reset: {
+      value: null, pct: false,
+      meta: 'New monthly window started today at 09:00 local',
+      conf: null,
+      chart: null,
+      empty: {
+        title: 'Forecast starts in 12 hours',
+        body: 'The first reading of the new window was taken just now. The forecast returns after 12 hours of readings and three readings that show an increase.'
+      },
+      method: null
+    },
+    full: {
+      value: '100', pct: true,
+      meta: '9 days left in this window',
+      conf: 'Medium confidence · from 9 days',
+      chart: 'full',
+      limit: true,
+      alarm: '<b>Projected to use your full allowance before reset.</b> If this pace holds, OpenCode will refuse new requests before the Dec 13 reset.',
+      method: '<p><b>Medium confidence.</b> 9 observed days.</p><p>68% of your monthly allowance used. At this pace the allowance runs out before reset, so the projection is capped at 100%. Rounded to the nearest 5%.</p><p><a href="../../docs/adr/0001-forecast-method.md">How forecasting works</a></p>'
+    },
+    under: {
+      value: 'under 5', pct: true,
+      verdict: 'At this pace, usage stays under 5% at reset.',
+      meta: '9 days left in this window',
+      conf: 'Low confidence · from a no-usage day',
+      chart: 'under',
+      method: '<p><b>Low confidence.</b> The slowest completed day had no usage.</p><p>2% of your monthly allowance used. The projection stays below 5%, which the forecast shows as under 5%.</p>'
+    }
+  };
+
+  var FPOINTS = [
+    { date: new Date(2026, 10, 26, 12), pct: 50 },
+    { date: new Date(2026, 10, 27, 12), pct: 53 },
+    { date: new Date(2026, 10, 28, 12), pct: 55 },
+    { date: new Date(2026, 10, 29, 12), pct: 58 },
+    { date: new Date(2026, 10, 30, 12), pct: 60 },
+    { date: new Date(2026, 11, 1, 12),  pct: 62 },
+    { date: new Date(2026, 11, 2, 12),  pct: 64 },
+    { date: new Date(2026, 11, 3, 12),  pct: 66 },
+    { date: new Date(2026, 11, 4, 12),  pct: 68 }
+  ];
+
+  function landingText(cfg) {
+    if (cfg.value === 'under 5') return 'under 5%';
+    return cfg.value + '%';
+  }
+
+  function renderForecast() {
+    var reading = getReading();
+    var key = effectiveForecastKey();
+    var cfg = CONF[key];
+    var staleAside = '';
+    if (reading.stale && key !== 'stale' && cfg.conf) {
+      cfg = Object.assign({}, cfg, {
+        conf: 'Low confidence · old reading',
+        verdict: cfg.limit
+          ? 'The last reading puts the allowance on course to run out before reset. It updates when a fresh reading arrives.'
+          : 'The last reading suggests ' + landingText(cfg) + '. It updates when a fresh reading arrives.'
+      });
+      staleAside = '<p><b>As of ' + reading.read + '.</b> The last meter reading is stale, so confidence is Low until a fresh reading arrives.</p>';
+    }
+    var conf = $('forecast-conf');
+    var method = $('method');
+    var chart = $('forecast-chart');
+    var empty = $('forecast-empty');
+    var heroLine = document.querySelector('.hero-line');
+    var verdict = $('forecast-verdict');
+    var limit = $('forecast-limit');
+    var alarm = $('forecast-alarm');
+
+    heroLine.hidden = !!cfg.empty;
+    verdict.hidden = !cfg.verdict;
+    limit.hidden = !cfg.limit;
+    if (cfg.alarm) {
+      alarm.hidden = false;
+      alarm.innerHTML = cfg.alarm;
+    } else {
+      alarm.hidden = true;
+      alarm.innerHTML = '';
+    }
+
+    if (cfg.value) {
+      $('forecast-value').innerHTML = cfg.value + (cfg.pct ? '<span>%</span>' : '');
+    } else {
+      $('forecast-value').innerHTML = '';
+    }
+    $('forecast-verdict').textContent = cfg.verdict || '';
+    $('forecast-meta').textContent = cfg.meta;
+
+    if (cfg.conf) {
+      conf.hidden = false;
+      conf.innerHTML = cfg.conf + INFO_SVG;
+    } else {
+      conf.hidden = true;
+      conf.innerHTML = '';
+    }
+    conf.setAttribute('aria-expanded', 'false');
+    method.hidden = true;
+    method.innerHTML = (cfg.method || '') + staleAside;
+
+    empty.hidden = !cfg.empty;
+    if (cfg.empty) {
+      empty.querySelector('h3').textContent = cfg.empty.title;
+      empty.querySelector('p').textContent = cfg.empty.body;
+    }
+
+    chart.hidden = !!cfg.empty;
+    state.chartKind = cfg.chart || null;
+    if (cfg.chart) {
+      drawForecast(cfg.chart);
+    } else {
+      chart.innerHTML = '';
+    }
+  }
+
+  function kindOpts(kind) {
+    var points = FPOINTS.map(function (p) { return { date: p.date, pct: p.pct }; });
+    var start = FPOINTS[0].date;
+    var proj = 86;
+    var range = [85, 95];
+    var current = 68;
+    var cap = null;
+    var yMax = 100;
+    var desc = 'Observed 68% of the monthly allowance used. Projected 85–95% of the monthly allowance at reset, medium confidence.';
+
+    if (kind === 'stale') {
+      points = points.slice(0, -1);
+      points.push({ date: new Date(2026, 11, 3, 14, 32), pct: 68 });
+      desc = 'Observed 68% of the monthly allowance used. Projected 85–95% of the monthly allowance at reset, low confidence.';
+    } else if (kind === 'point') {
+      start = new Date(2026, 11, 4, 12, 0, 0);
+      points = [{ date: start, pct: 68 }];
+      proj = 90;
+      range = null;
+      desc = 'One observed day at 68% of the monthly allowance. Projected 90% at reset, low confidence.';
+    } else if (kind === 'collapsed') {
+      proj = 90;
+      range = null;
+      desc = 'Observed 68% of the monthly allowance used. Projected 90% at reset after the range collapsed to one 5% step, medium confidence.';
+    } else if (kind === 'full') {
+      proj = 100;
+      range = null;
+      cap = new Date(2026, 11, 10, 12, 0, 0);
+      desc = 'Observed 68% of the monthly allowance used. Projected to use the full allowance before reset, medium confidence.';
+    } else if (kind === 'under') {
+      points = [0.4, 0.8, 1.1, 1.3, 1.5, 1.7, 1.8, 1.9, 2.0].map(function (p, i) {
+        var d = new Date(2026, 10, 26, 12, 0, 0);
+        d.setDate(d.getDate() + i);
+        return { date: d, pct: p };
+      });
+      proj = 3;
+      range = null;
+      current = 2;
+      yMax = 10;
+      desc = 'Observed 2% of the monthly allowance used. Projected under 5% at reset, low confidence.';
+    }
+
+    return { kind: kind, points: points, start: start, proj: proj, range: range, current: current, cap: cap, yMax: yMax, desc: desc };
+  }
+
+  function drawForecast(kind) {
+    var host = $('forecast-chart');
+    if (!host || host.hidden) return;
+
+    var W = Math.round(host.clientWidth || 688);
+    if (W < 260) W = 260;
+
+    var H = 220;
+    var x0 = 44;
+    var x1 = W - 10;
+    var yTop = 20;
+    var yBot = 186;
+
+    var opts = kindOpts(kind);
+    var points = opts.points;
+    var start = opts.start;
+    var current = opts.current;
+    var yMax = opts.yMax || 100;
+
+    function X(d) {
+      return x0 + (d.getTime() - start.getTime()) / (RESET.getTime() - start.getTime()) * (x1 - x0);
+    }
+    function Y(p) { return yBot - (p / yMax) * (yBot - yTop); }
+
+    var parts = [];
+
+    parts.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="none"/>');
+
+    var ticks = yMax === 100 ? [0, 25, 50, 75, 100] : [0, 5, 10];
+    ticks.forEach(function (v) {
+      var y = Y(v).toFixed(1);
+      parts.push('<line class="fc-grid" x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '"/>');
+      parts.push('<text class="fc-label-axis" x="' + (x0 - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + (v === 0 ? '0' : v + '%') + '</text>');
+    });
+
+    parts.push('<line class="fc-reset" x1="' + x1 + '" y1="' + yTop + '" x2="' + x1 + '" y2="' + yBot + '"/>');
+
+    var nowX = X(kind === 'point' ? start : TODAY);
+    parts.push('<line class="fc-today" x1="' + nowX.toFixed(1) + '" y1="' + yTop + '" x2="' + nowX.toFixed(1) + '" y2="' + yBot + '"/>');
+    var todayEnd = nowX > x0 + 80;
+    parts.push('<text class="fc-label" x="' + (todayEnd ? nowX - 5 : nowX + 5).toFixed(1) + '" y="12"' + (todayEnd ? ' text-anchor="end"' : '') + '>Today</text>');
+
+    var last = points[points.length - 1];
+    var lx = X(last.date);
+    var ly = Y(last.pct);
+
+    if (points.length > 1) {
+      var path = 'M' + X(points[0].date).toFixed(1) + ' ' + Y(points[0].pct).toFixed(1);
+      for (var i = 1; i < points.length; i++) {
+        path += ' H' + X(points[i].date).toFixed(1) + ' V' + Y(points[i].pct).toFixed(1);
+      }
+      parts.push('<path class="fc-observed" d="' + path + '"/>');
+    }
+
+    parts.push('<circle class="fc-dot" cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="3"/>');
+
+    var labelYs = ticks.map(Y);
+    function crossesGrid(baseline) {
+      return labelYs.some(function (gy) { return gy > baseline - 11 && gy < baseline + 1; });
+    }
+    var valY;
+    if (kind === 'stale') {
+      valY = crossesGrid(ly + 15) ? ly - 15 : ly + 15;
+    } else {
+      valY = ly - 7;
+      if (crossesGrid(valY)) {
+        valY = ly - 15;
+        if (crossesGrid(valY) || valY < yTop + 8) valY = ly + 15;
+      }
+    }
+    var pointY = ly + 15;
+    if (crossesGrid(pointY)) pointY = ly - 36;
+
+    if (kind === 'point') {
+      parts.push('<text class="fc-label" x="' + (lx + 8).toFixed(1) + '" y="' + (ly - 22).toFixed(1) + '">Observed ' + fmtAxis(start) + '</text>');
+      parts.push('<text class="fc-label-ink" x="' + (lx + 8).toFixed(1) + '" y="' + pointY.toFixed(1) + '">' + current + '%</text>');
+    } else {
+      var firstY = Y(points[0].pct);
+      var sinceY = yMax < 50 ? yTop + 12 : (firstY > yBot - 44 ? firstY - 16 : firstY + 22);
+      parts.push('<text class="fc-label" x="' + (x0 + 4) + '" y="' + sinceY.toFixed(1) + '">Observed since ' + fmtAxis(start) + '</text>');
+      parts.push('<text class="fc-label-ink" x="' + (lx - 6).toFixed(1) + '" y="' + valY.toFixed(1) + '" text-anchor="end">' + current + '%</text>');
+      if (kind === 'stale') {
+        parts.push('<text class="fc-label" x="' + (lx - 6).toFixed(1) + '" y="' + (ly - 22).toFixed(1) + '" text-anchor="end">Yesterday, 14:32</text>');
+      }
+    }
+
+    var hasRail = kind !== 'under';
+    var railW = 16;
+    var railX = x1 - 4 - railW;
+    var endX = hasRail ? railX - 3 : x1 - 6;
+
+    if (hasRail) {
+      var lo = opts.range ? opts.range[0] : opts.proj;
+      var hi = opts.range ? opts.range[1] : opts.proj;
+      var loCell = Math.min(19, Math.floor(lo / 5));
+      var hiCell = Math.max(loCell, Math.min(19, Math.ceil(hi / 5) - 1));
+      for (var c = loCell; c <= hiCell; c++) {
+        var cy = Y(Math.min(c * 5 + 5, yMax));
+        var cb = Y(c * 5);
+        parts.push('<rect class="fc-rail" x="' + railX + '" y="' + (cy + 1).toFixed(1) + '" width="' + railW + '" height="' + (cb - cy - 2).toFixed(1) + '" rx="1"/>');
+      }
+    }
+
+    var ry = Y(opts.proj);
+    if (opts.cap) {
+      var capX = X(opts.cap);
+      parts.push('<path class="fc-proj" d="M' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ' L' + capX.toFixed(1) + ' ' + ry.toFixed(1) + ' H' + endX.toFixed(1) + '"/>');
+    } else {
+      parts.push('<line class="fc-proj" x1="' + lx.toFixed(1) + '" y1="' + ly.toFixed(1) + '" x2="' + endX.toFixed(1) + '" y2="' + ry.toFixed(1) + '"/>');
+    }
+
+    if (!hasRail) {
+      parts.push('<circle class="fc-proj-dot" cx="' + endX.toFixed(1) + '" cy="' + ry.toFixed(1) + '" r="3"/>');
+    }
+
+    var land = opts.range ? opts.range[0] + '–' + opts.range[1] + '%' : kind === 'under' ? 'under 5%' : opts.proj + '%';
+    parts.push('<text x="' + x1 + '" y="12" text-anchor="end"><tspan class="fc-label">Projected </tspan><tspan class="fc-label-ink">' + land + '</tspan></text>');
+
+    if (kind !== 'point') {
+      parts.push('<text class="fc-label-axis" x="' + x0 + '" y="206" text-anchor="start">' + fmtAxis(start) + '</text>');
+      if (W >= 380) {
+        parts.push('<text class="fc-label-axis" x="' + X(new Date(2026, 11, 1, 12)).toFixed(1) + '" y="206" text-anchor="middle">Dec 1</text>');
+      }
+      if (W >= 520) {
+        parts.push('<text class="fc-label-axis" x="' + X(new Date(2026, 11, 7, 12)).toFixed(1) + '" y="206" text-anchor="middle">Dec 7</text>');
+      }
+    }
+    parts.push('<text class="fc-label" x="' + x1 + '" y="206" text-anchor="end">Resets ' + getReading().resetShort + '</text>');
+
+    var desc = 'Meter read ' + getReading().read + '. ' + opts.desc;
+    if (getReading().stale) desc = desc.replace(/ (medium|high) confidence/, ' low confidence');
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(desc) + '">' +
+      '<title>Monthly usage forecast</title><desc>' + esc(desc) + '</desc>' +
+      parts.join('') +
+      '</svg>';
+
+    host.innerHTML = svg;
+  }
+
+  function syncPills() {
+    var rangeActive = state.history !== 'empty';
+
+    document.querySelectorAll('[data-range]').forEach(function (b) {
+      var v = Number(b.getAttribute('data-range'));
+      b.setAttribute('aria-pressed', rangeActive && state.range === v ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-history]').forEach(function (b) {
+      b.setAttribute('aria-pressed', state.history === b.getAttribute('data-history') ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-forecast]').forEach(function (b) {
+      b.setAttribute('aria-pressed', state.forecast === b.getAttribute('data-forecast') ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+      b.setAttribute('aria-pressed', document.documentElement.getAttribute('data-theme') === b.getAttribute('data-theme-set') ? 'true' : 'false');
+    });
+  }
+
+  function closeMethod() {
+    $('method').hidden = true;
+    $('forecast-conf').setAttribute('aria-expanded', 'false');
+  }
+
+  function setHistory(name) {
+    clearTimeout(refreshTimer);
+    refreshTimer = null;
+    stopThrottle();
+    state.history = name;
+    state.range = 30;
+    state.refreshed = false;
+    state.returnTo = null;
+    state.refreshFailed = false;
+    state.noticeDismissed = false;
+    resetEmptyAttempt();
+    resetKeyChecks();
+    resetSelection();
+    closeMethod();
+    render();
+    if (name === 'throttled') startThrottle();
+  }
+
+  function setRange(n) {
+    clearTimeout(refreshTimer);
+    refreshTimer = null;
+    if (state.history === 'normal' || state.history === 'partial') state.history = 'normal';
+    state.range = n;
+    state.refreshed = false;
+    state.returnTo = null;
+    state.refreshFailed = false;
+    state.noticeDismissed = false;
+    resetEmptyAttempt();
+    resetKeyChecks();
+    resetSelection();
+    closeMethod();
+    render();
+  }
+
+  function setForecast(name) {
+    state.forecast = name;
+    closeMethod();
+    render();
+  }
+
+  var charts = $('charts');
+
+  charts.addEventListener('mousemove', function (e) {
+    var slot = e.target.closest('.slot');
+    if (!slot) return;
+    var i = Number(slot.getAttribute('data-i'));
+    if (i !== state.cursor) {
+      state.cursor = i;
+      var vis = visibleDays();
+      positionBands(vis.length);
+      renderDetail(vis[i], i !== state.pinned);
+    }
+  });
+
+  charts.addEventListener('mouseleave', function () {
+    var vis = visibleDays();
+    state.cursor = state.pinned;
+    positionBands(vis.length);
+    renderDetail(vis[state.pinned]);
+  });
+
+  charts.addEventListener('click', function (e) {
+    var slot = e.target.closest('.slot');
+    if (!slot) return;
+    pin(Number(slot.getAttribute('data-i')));
+    charts.focus({ preventScroll: true });
+  });
+
+  charts.addEventListener('focus', function () {
+    var vis = visibleDays();
+    state.cursor = state.pinned;
+    positionBands(vis.length);
+    renderDetail(vis[state.pinned]);
+  });
+
+  charts.addEventListener('blur', function () {
+    var vis = visibleDays();
+    state.cursor = state.pinned;
+    positionBands(vis.length);
+    renderDetail(vis[state.pinned]);
+  });
+
+  charts.addEventListener('keydown', function (e) {
+    var vis = visibleDays();
+    var n = vis.length;
+    var key = e.key;
+
+    if (key === 'ArrowRight' || key === 'ArrowDown') {
+      e.preventDefault();
+      state.cursor = Math.min(n - 1, state.cursor + 1);
+      announce(state.cursor);
+      positionBands(n);
+      renderDetail(vis[state.cursor], state.cursor !== state.pinned);
+    } else if (key === 'ArrowLeft' || key === 'ArrowUp') {
+      e.preventDefault();
+      state.cursor = Math.max(0, state.cursor - 1);
+      announce(state.cursor);
+      positionBands(n);
+      renderDetail(vis[state.cursor], state.cursor !== state.pinned);
+    } else if (key === 'Home') {
+      e.preventDefault();
+      state.cursor = 0;
+      announce(0);
+      positionBands(n);
+      renderDetail(vis[state.cursor], state.cursor !== state.pinned);
+    } else if (key === 'End') {
+      e.preventDefault();
+      state.cursor = n - 1;
+      announce(n - 1);
+      positionBands(n);
+      renderDetail(vis[state.cursor], state.cursor !== state.pinned);
+    } else if (key === 'Enter' || key === ' ') {
+      e.preventDefault();
+      pin(state.cursor);
+    }
+  });
+
+  $('forecast-conf').addEventListener('click', function () {
+    var open = this.getAttribute('aria-expanded') === 'true';
+    this.setAttribute('aria-expanded', open ? 'false' : 'true');
+    $('method').hidden = open;
+    if (!open) $('method').focus();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var method = $('method');
+    if (!method.hidden) {
+      e.preventDefault();
+      closeMethod();
+      $('forecast-conf').focus();
+      return;
+    }
+    var help = document.querySelector('.history-help');
+    if (help && help.open) {
+      e.preventDefault();
+      help.open = false;
+      help.querySelector('summary').focus();
+      return;
+    }
+    var table = document.querySelector('.table-details');
+    if (table && table.open) {
+      e.preventDefault();
+      table.open = false;
+      table.querySelector('summary').focus();
+      return;
+    }
+    var notice = $('history-notice');
+    if (!notice.hidden) {
+      e.preventDefault();
+      dismissNotice();
+      return;
+    }
+    if (state.userPinned) {
+      e.preventDefault();
+      state.userPinned = false;
+      resetSelection();
+      var vis = visibleDays();
+      renderDetail(vis[state.pinned]);
+      positionBands(vis.length);
+      $('charts').focus({ preventScroll: true });
+      status('Unpinned. Showing the latest day.');
+    }
+  });
+
+  $('detail').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-unpin]')) return;
+    state.userPinned = false;
+    resetSelection();
+    var vis = visibleDays();
+    renderDetail(vis[state.pinned]);
+    positionBands(vis.length);
+    $('charts').focus({ preventScroll: true });
+    status('Unpinned. Showing the latest day.');
+  });
+
+  $('history-recheck').addEventListener('click', function () { checkKey('rejected'); });
+  $('history-recheck-denied').addEventListener('click', function () { checkKey('denied'); });
+
+  $('history-empty-refresh').addEventListener('click', refreshEmpty);
+
+  $('history-notice').addEventListener('click', function (e) {
+    if (e.target.closest('[data-dismiss]')) {
+      dismissNotice();
+      return;
+    }
+    var retry = e.target.closest('[data-retry]');
+    if (retry) {
+      if (retry.disabled) return;
+      refreshHistory('throttled');
+      return;
+    }
+    var b = e.target.closest('[data-refresh]');
+    if (!b || b.disabled) return;
+    refreshHistory(state.history);
+  });
+
+  document.querySelectorAll('[data-range]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setRange(Number(b.getAttribute('data-range')));
+    });
+  });
+
+  document.querySelectorAll('[data-history]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setHistory(b.getAttribute('data-history'));
+    });
+  });
+
+  document.querySelectorAll('[data-forecast]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setForecast(b.getAttribute('data-forecast'));
+    });
+  });
+
+  document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.documentElement.setAttribute('data-theme', b.getAttribute('data-theme-set'));
+      syncPills();
+    });
+  });
+
+  (function applyHash() {
+    var raw = location.hash ? location.hash.slice(1) : '';
+    if (!raw) return;
+    var p = new URLSearchParams(raw);
+    var theme = p.get('theme');
+    if (theme === 'dark' || theme === 'light') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    var range = p.get('range');
+    if (range === '7' || range === '30') state.range = Number(range);
+    var h = p.get('history');
+    if (h && ['normal', 'partial', 'stale', 'denied', 'refreshing', 'unavailable', 'throttled', 'unauthorized', 'offline', 'empty'].indexOf(h) !== -1) state.history = h;
+    var f = p.get('forecast');
+    if (f && CONF[f]) state.forecast = f;
+    resetSelection();
+  })();
+
+  render();
+  if (state.history === 'throttled') startThrottle();
+
+  if (window.ResizeObserver) {
+    var raf = null;
+    var ro = new ResizeObserver(function () {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () {
+        var host = $('forecast-chart');
+        if (state.chartKind && host && !host.hidden) drawForecast(state.chartKind);
+      });
+    });
+    ro.observe($('forecast-chart'));
+  }
+})();
+</script>
+</body>
+</html>
