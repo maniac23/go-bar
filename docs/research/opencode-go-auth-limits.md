@@ -79,4 +79,5 @@ Sources: [Usage export, Errors](https://opencode.ai/docs/console/api/usage-expor
 3. Does the usage meter itself return `429` when polled too often? Not documented.
 4. Is there a documented per-model or USD breakdown for Go usage? Not in docs. Open feature request: [issue #63925](https://github.com/anomalyco/opencode/issues/63925). Per-request `opencode.allowance` in inference responses is the only documented per-request cost signal.
 5. Can a restricted key be limited to Usage › Read and still call the Go usage meter? Needs a test with a real key.
+   - **Resolved (user report, live test with a real key):** the **Read only** permission level is the minimum the Go usage meter needs. Setup text should recommend a Read only key.
 6. Exact error body for a Go outage (not a limit) is undocumented.
