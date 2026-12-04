@@ -96,6 +96,13 @@
   .proj b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
   .proj .conf{flex:none;text-align:right}
   .proj.bad,.proj.bad b{color:var(--badInk)}
+  .conf{display:inline-flex;align-items:center;gap:3px;background:none;border:0;padding:0;font-size:11px;color:var(--ink2);cursor:pointer}
+  .conf:hover{color:var(--ink)}
+  .conf svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;flex:none}
+  .help{margin-top:9px;padding:8px 9px;background:var(--inset);border-radius:7px;font-size:11px;line-height:1.45;color:var(--ink)}
+  .help ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+  .help b{font-weight:600;color:var(--ink)}
+  .help[hidden]{display:none}
 
   footer{margin-top:auto;border-top:.5px solid var(--sep);padding-top:9px;display:flex;justify-content:space-between;align-items:center;flex:none}
   .open{font-size:12px;font-weight:500;color:var(--accent);background:none;border:0;padding:2px 0;cursor:pointer}
@@ -147,7 +154,7 @@
         <div class="wordmark">GoBar</div>
         <div class="syncwrap">
           <div class="sync" role="status"><span class="dot"></span><span class="spin-dot spinner"></span><span class="when">Updated 2 min ago</span><span class="now">Refreshing&hellip;</span></div>
-          <button class="icobtn" type="button" aria-label="Refresh now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="icobtn" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
         </div>
       </header>
       <section class="row">
@@ -164,7 +171,14 @@
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
         <div class="value"><span class="pct">80<span>%</span></span></div>
         <div class="cells" data-pct="80" data-near="true" data-range="85,95"></div>
-        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Medium confidence</span></div>
+        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><button class="conf" type="button" aria-expanded="false" aria-controls="fc-help">Medium confidence<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></div>
+        <div class="help" id="fc-help" hidden>
+          <ul>
+            <li><b>Projection</b> comes from your own meter readings in this window, in 5% steps. Shaded cells show the likely range at reset.</li>
+            <li><b>Confidence</b> is High at 10+ steady days; less history or a 3&times; swing lowers it. Stale readings read Low.</li>
+            <li><b>Amber</b> marks the monthly window and its projection.</li>
+          </ul>
+        </div>
       </section>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
@@ -189,7 +203,7 @@
         <div class="glyph"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.2-5.4"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg></div>
         <h1>No readings yet</h1>
         <p>GoBar checks your Go allowance every few minutes. The first reading will appear here.</p>
-        <button class="primary" type="button">Check now</button>
+        <button class="primary" type="button">Refresh</button>
       </div>
       <footer>
         <span></span>
@@ -202,7 +216,7 @@
         <div class="wordmark">GoBar</div>
         <div class="syncwrap">
           <div class="sync" role="status"><span class="dot amber"></span><span class="when">Updated 47 min ago</span></div>
-          <button class="icobtn" type="button" aria-label="Refresh now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="icobtn" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
         </div>
       </header>
       <div class="notice"><span>Readings may be out of date.</span><button type="button">Refresh</button></div>
@@ -220,7 +234,7 @@
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
         <div class="value"><span class="pct">80<span>%</span></span></div>
         <div class="cells" data-pct="80" data-near="true" data-range="85,95"></div>
-        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Medium confidence</span></div>
+        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Low confidence</span></div>
       </section>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
@@ -233,10 +247,10 @@
         <div class="wordmark">GoBar</div>
         <div class="syncwrap">
           <div class="sync" role="status"><span class="dot grey"></span><span class="when">Offline</span></div>
-          <button class="icobtn" type="button" aria-label="Refresh now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="icobtn" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
         </div>
       </header>
-      <div class="notice"><span>Last reading at 18:02.</span><button type="button">Retry</button></div>
+      <div class="notice"><span>Last reading at 18:02.</span><button type="button">Refresh</button></div>
       <section class="row dim">
         <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
         <div class="value"><span class="pct">60<span>%</span></span></div>
@@ -251,7 +265,7 @@
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
         <div class="value"><span class="pct">80<span>%</span></span></div>
         <div class="cells" data-pct="80" data-near="true" data-range="85,95"></div>
-        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Medium confidence</span></div>
+        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Low confidence</span></div>
       </section>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
@@ -264,7 +278,7 @@
         <div class="wordmark">GoBar</div>
         <div class="syncwrap">
           <div class="sync" role="status"><span class="dot red"></span><span class="when">At limit</span></div>
-          <button class="icobtn" type="button" aria-label="Refresh now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="icobtn" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
         </div>
       </header>
       <div class="notice bad" role="status"><span>Monthly limit reached. New requests are refused until the window resets.</span></div>
@@ -323,7 +337,7 @@
         <div class="wordmark">GoBar</div>
         <div class="syncwrap">
           <div class="sync" role="status"><span class="dot"></span><span class="when">Updated 2 min ago</span></div>
-          <button class="icobtn" type="button" aria-label="Refresh now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="icobtn" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
         </div>
       </header>
       <section class="row">
@@ -340,7 +354,14 @@
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
         <div class="value"><span class="pct">80<span>%</span></span></div>
         <div class="cells" data-pct="80" data-near="true"></div>
-        <div class="proj"><span>At reset <b>&mdash;</b></span><span class="conf">7 of 12 hours observed</span></div>
+        <div class="proj"><span>At reset <b>&mdash;</b></span><button class="conf" type="button" aria-expanded="false" aria-controls="fc-help-warm">7 of 12 hours observed<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></div>
+        <div class="help" id="fc-help-warm" hidden>
+          <ul>
+            <li><b>Warm-up</b> needs 12 hours of readings, including 3 that show usage increasing.</li>
+            <li><b>The range</b> appears after one full local day; the meter still shows current usage.</li>
+            <li><b>Amber</b> marks the monthly window.</li>
+          </ul>
+        </div>
       </section>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
@@ -390,6 +411,24 @@
     }
   });
 
+  function closeHelp() {
+    document.querySelectorAll('.help').forEach(function (h) { h.hidden = true; });
+    document.querySelectorAll('.conf[aria-controls]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+
+  document.querySelectorAll('.conf[aria-controls]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var help = document.getElementById(b.getAttribute('aria-controls'));
+      var open = b.getAttribute('aria-expanded') === 'true';
+      b.setAttribute('aria-expanded', open ? 'false' : 'true');
+      help.hidden = open;
+    });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeHelp();
+  });
+
   function press(selector, active) {
     document.querySelectorAll(selector).forEach(function (b) {
       b.setAttribute('aria-pressed', b === active ? 'true' : 'false');
@@ -399,6 +438,7 @@
   document.querySelectorAll('[data-set-state]').forEach(function (b) {
     b.addEventListener('click', function () {
       panel.setAttribute('data-state', b.getAttribute('data-set-state'));
+      closeHelp();
       press('[data-set-state]', b);
     });
   });
