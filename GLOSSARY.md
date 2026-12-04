@@ -35,5 +35,20 @@ A day in your local time zone, midnight to midnight. GoBar groups history by loc
 **Model usage**
 Requests, tokens, and list-price value for one model. Never an allowance share, because the conversion from dollars to allowance is unknown.
 
+**Forecast**
+A projection of how much of the monthly allowance will be used by the end of the current monthly window, using only GoBar's own meter readings.
+
+**Pace**
+How quickly the monthly allowance is being consumed, as percent per day.
+
+**Projected usage**
+The percent of the monthly allowance the current monthly window is expected to reach at its reset time.
+
+**Forecast range**
+The slower and faster projected usage consistent with the spread of observed pace.
+
+**Forecast confidence**
+How much weight a forecast deserves — Low, Medium, or High — based on how much of the monthly window GoBar has observed and how steady the pace has been.
+
 **Authoritative source**
 The meter for allowance (percent and reset times). The usage export is best-effort history only.
