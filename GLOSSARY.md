@@ -1,0 +1,39 @@
+# GoBar Glossary
+
+Terms GoBar uses to talk about OpenCode Go usage.
+
+**Allowance**
+The usage budget of an OpenCode Go plan. GoBar shows it as a percent per usage window, never as dollars.
+
+**Usage window**
+One of the three periods the meter reports: rolling (5-hour), weekly, or monthly. Each has a percent used and a reset time.
+
+**Reset time**
+When a usage window starts over. Weekly resets Monday 00:00 UTC. Monthly resets on a subscription-anchored date, not the calendar month.
+
+**Meter reading**
+A timestamped snapshot of all three usage windows (percent and reset time) from the live meter. GoBar stores its own readings, because the meter keeps no history.
+
+**Remaining allowance**
+100% minus the used percent for a usage window. Derived on screen from the latest meter reading, never stored as its own value.
+
+**Usage record**
+One row of the usage export: a UTC day, a user, a provider, and a model, with requests, input/output/cache tokens, and cost. A record is identified by its day, user, provider, and model. A later fetch replaces the earlier record for the same key.
+
+**List-price value**
+The dollar figure in a usage record, calculated from published model prices. It is not allowance. GoBar shows it only in history, labelled as list-price value.
+
+**Free model**
+A model served at no cost (provider `opencode`, for example `deepseek-v4.1-flash-free`). Its requests and tokens appear in history, marked "free", and it adds $0 to dollar totals.
+
+**History**
+The usage records and meter readings GoBar keeps for 30 days.
+
+**Local day**
+A day in your local time zone, midnight to midnight. GoBar groups history by local day and notes that the source data is in UTC. OpenCode's export groups by UTC day, so a local day can split one UTC day's usage across two days.
+
+**Model usage**
+Requests, tokens, and list-price value for one model. Never an allowance share, because the conversion from dollars to allowance is unknown.
+
+**Authoritative source**
+The meter for allowance (percent and reset times). The usage export is best-effort history only.
