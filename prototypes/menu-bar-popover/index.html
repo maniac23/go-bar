@@ -34,7 +34,7 @@
     transition:background .2s ease;padding:24px 12px;
   }
   button{font:inherit;color:inherit}
-  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .panel{
     width:360px;flex:none;
     background:var(--surface);
@@ -205,7 +205,6 @@
         <button class="primary" type="button">Refresh</button>
       </div>
       <footer>
-        <span></span>
         <button class="gear right" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
       </footer>
     </div>
@@ -329,7 +328,6 @@
         <button class="primary" type="button">Open Settings</button>
       </div>
       <footer>
-        <span></span>
         <button class="gear right" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
       </footer>
     </div>
@@ -343,7 +341,6 @@
         <button class="primary" type="button">Open Settings</button>
       </div>
       <footer>
-        <span></span>
         <button class="gear right" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
       </footer>
     </div>
@@ -390,20 +387,20 @@
 
   <div class="toolbar">
     <div class="pills" role="group" aria-label="Prototype state">
-      <button data-set-state="normal" aria-pressed="true">Normal</button>
-      <button data-set-state="refreshing" aria-pressed="false">Refreshing</button>
-      <button data-set-state="loading" aria-pressed="false">Loading</button>
-      <button data-set-state="empty" aria-pressed="false">Empty</button>
-      <button data-set-state="stale" aria-pressed="false">Stale</button>
-      <button data-set-state="offline" aria-pressed="false">Offline</button>
-      <button data-set-state="limit" aria-pressed="false">At limit</button>
-      <button data-set-state="error" aria-pressed="false">401 key</button>
-      <button data-set-state="denied" aria-pressed="false">403 no Go</button>
-      <button data-set-state="insufficient" aria-pressed="false">No forecast</button>
+      <button type="button" data-set-state="normal" aria-pressed="true">Normal</button>
+      <button type="button" data-set-state="refreshing" aria-pressed="false">Refreshing</button>
+      <button type="button" data-set-state="loading" aria-pressed="false">Loading</button>
+      <button type="button" data-set-state="empty" aria-pressed="false">Empty</button>
+      <button type="button" data-set-state="stale" aria-pressed="false">Stale</button>
+      <button type="button" data-set-state="offline" aria-pressed="false">Offline</button>
+      <button type="button" data-set-state="limit" aria-pressed="false">At limit</button>
+      <button type="button" data-set-state="error" aria-pressed="false">401 key</button>
+      <button type="button" data-set-state="denied" aria-pressed="false">403 no Go</button>
+      <button type="button" data-set-state="insufficient" aria-pressed="false">No forecast</button>
     </div>
     <div class="theme" role="group" aria-label="Prototype appearance">
-      <button data-set-theme="light" aria-pressed="true">Light</button>
-      <button data-set-theme="dark" aria-pressed="false">Dark</button>
+      <button type="button" data-set-theme="light" aria-pressed="true">Light</button>
+      <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
     </div>
   </div>
   <div class="caption">Prototype for issue #12 &middot; not production &middot; sample data</div>
