@@ -36,7 +36,7 @@
   button{font:inherit;color:inherit}
   button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
   .panel{
-    width:360px;min-height:440px;flex:none;
+    width:360px;flex:none;
     background:var(--surface);
     -webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);
     border:.5px solid var(--sep);border-radius:12px;
@@ -90,16 +90,12 @@
   .cells i.on{background:var(--accent)}
   .cells i.near{background:var(--warn)}
   .cells i.over{background:var(--bad)}
+  .cells i.range{background:var(--warn);opacity:.38}
 
-  .forecast{margin-top:11px;background:var(--inset);border-radius:8px;padding:9px 11px}
-  .fhead{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--ink2);gap:8px}
-  .fval{display:block;margin-top:2px}
-  .fval b{font-size:16px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-  .fval em{font-style:normal;font-size:11px;color:var(--ink2);margin-left:4px}
-  .fsub{font-size:10px;color:var(--ink2);margin-top:3px}
-  .fbig{font-size:14px;font-weight:600;margin-top:2px;letter-spacing:-.01em}
-  .mini{height:3px;border-radius:2px;background:var(--cell);margin-top:6px;overflow:hidden}
-  .mini i{display:block;height:100%;background:var(--accent);border-radius:2px}
+  .proj{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;font-size:11px;color:var(--ink2)}
+  .proj b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .proj .conf{flex:none;text-align:right}
+  .proj.bad,.proj.bad b{color:var(--badInk)}
 
   footer{margin-top:auto;border-top:.5px solid var(--sep);padding-top:9px;display:flex;justify-content:space-between;align-items:center;flex:none}
   .open{font-size:12px;font-weight:500;color:var(--accent);background:none;border:0;padding:2px 0;cursor:pointer}
@@ -114,8 +110,8 @@
   .dim{opacity:.5}
 
   .center{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 14px}
-  .glyph{width:38px;height:38px;border-radius:10px;background:var(--inset);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
-  .glyph svg{width:20px;height:20px;stroke:var(--ink2);fill:none;stroke-width:1.6;stroke-linecap:round}
+  .glyph{display:flex;align-items:center;justify-content:center;margin-bottom:10px;color:var(--ink2)}
+  .glyph svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round}
   .center h1{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-bottom:5px}
   .center p{font-size:11.5px;line-height:1.45;color:var(--ink2);max-width:250px}
   .primary{margin-top:14px;font:inherit;font-size:12px;font-weight:500;color:#fff;background:var(--accent);border:0;border-radius:7px;padding:6px 14px;cursor:pointer}
@@ -126,7 +122,7 @@
   .skel-row .l1{width:76px;height:9px}
   .skel-row .l2{width:104px;height:24px;margin-top:6px}
   .skel-row .l3{width:100%;height:4px;margin-top:8px;border-radius:2px}
-  .skel-forecast{height:74px;border-radius:8px;margin-top:11px;opacity:.55}
+  .skel-row .l4{width:138px;height:9px;margin-top:9px}
   @keyframes pulse{0%,100%{opacity:.35}50%{opacity:.7}}
   .skel{animation:pulse 1.6s ease-in-out infinite}
   @media (prefers-reduced-motion: reduce){.skel{animation:none}}
@@ -156,24 +152,20 @@
       </header>
       <section class="row">
         <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
-        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span></div>
         <div class="cells" data-pct="60"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
-        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span></div>
         <div class="cells" data-pct="40"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
-        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
-        <div class="cells" data-pct="80" data-near="true"></div>
+        <div class="value"><span class="pct">80<span>%</span></span></div>
+        <div class="cells" data-pct="80" data-near="true" data-range="85,95"></div>
+        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Medium confidence</span></div>
       </section>
-      <div class="forecast">
-        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Medium</span></div>
-        <div class="fval"><b>85&ndash;95%</b><em>used</em></div>
-        <div class="fsub">29 days observed &middot; from your own readings</div>
-      </div>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
         <button class="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
@@ -184,8 +176,7 @@
       <header><div class="wordmark">GoBar</div><div class="sync" role="status"><span class="spinner"></span>Checking your allowance&hellip;</div></header>
       <div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>
       <div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>
-      <div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>
-      <div class="skel skel-forecast"></div>
+      <div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div><div class="skel l4"></div></div>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
         <button class="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
@@ -217,24 +208,20 @@
       <div class="notice"><span>Readings may be out of date.</span><button type="button">Refresh</button></div>
       <section class="row">
         <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
-        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span></div>
         <div class="cells" data-pct="60"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
-        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span></div>
         <div class="cells" data-pct="40"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
-        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
-        <div class="cells" data-pct="80" data-near="true"></div>
+        <div class="value"><span class="pct">80<span>%</span></span></div>
+        <div class="cells" data-pct="80" data-near="true" data-range="85,95"></div>
+        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Medium confidence</span></div>
       </section>
-      <div class="forecast">
-        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Medium</span></div>
-        <div class="fval"><b>85&ndash;95%</b><em>used</em></div>
-        <div class="fsub">29 days observed &middot; from your own readings</div>
-      </div>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
         <button class="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
@@ -252,24 +239,20 @@
       <div class="notice"><span>Last reading at 18:02.</span><button type="button">Retry</button></div>
       <section class="row dim">
         <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
-        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span></div>
         <div class="cells" data-pct="60"></div>
       </section>
       <section class="row dim">
         <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
-        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span></div>
         <div class="cells" data-pct="40"></div>
       </section>
       <section class="row dim">
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
-        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
-        <div class="cells" data-pct="80" data-near="true"></div>
+        <div class="value"><span class="pct">80<span>%</span></span></div>
+        <div class="cells" data-pct="80" data-near="true" data-range="85,95"></div>
+        <div class="proj"><span>At reset <b>85&ndash;95%</b></span><span class="conf">Medium confidence</span></div>
       </section>
-      <div class="forecast dim">
-        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Medium</span></div>
-        <div class="fval"><b>85&ndash;95%</b><em>used</em></div>
-        <div class="fsub">29 days observed &middot; from your own readings</div>
-      </div>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
         <button class="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
@@ -287,24 +270,20 @@
       <div class="notice bad" role="status"><span>Monthly limit reached. New requests are refused until the window resets.</span></div>
       <section class="row">
         <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
-        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span></div>
         <div class="cells" data-pct="60"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
-        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span></div>
         <div class="cells" data-pct="40"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
-        <div class="value"><span class="pct bad">100<span>%</span></span><span class="left">in 16h 34m</span></div>
+        <div class="value"><span class="pct bad">100<span>%</span></span></div>
         <div class="cells" data-pct="100" data-over="true"></div>
+        <div class="proj bad"><span>No projection until the window resets</span></div>
       </section>
-      <div class="forecast">
-        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Paused</span></div>
-        <div class="fbig">No projection while at the limit</div>
-        <div class="fsub">Resumes when the monthly window resets.</div>
-      </div>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
         <button class="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
@@ -349,25 +328,20 @@
       </header>
       <section class="row">
         <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
-        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span></div>
         <div class="cells" data-pct="60"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
-        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span></div>
         <div class="cells" data-pct="40"></div>
       </section>
       <section class="row">
         <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
-        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
+        <div class="value"><span class="pct">80<span>%</span></span></div>
         <div class="cells" data-pct="80" data-near="true"></div>
+        <div class="proj"><span>At reset <b>&mdash;</b></span><span class="conf">7 of 12 hours observed</span></div>
       </section>
-      <div class="forecast">
-        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Not yet available</span></div>
-        <div class="fbig">Needs more history</div>
-        <div class="fsub">7 of 12 hours observed &middot; 3 readings</div>
-        <div class="mini"><i style="width:58%"></i></div>
-      </div>
       <footer>
         <button class="open" type="button">Open Dashboard</button>
         <button class="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
@@ -403,11 +377,15 @@
     var pct = parseInt(el.getAttribute('data-pct'), 10);
     var near = el.hasAttribute('data-near');
     var over = el.hasAttribute('data-over');
+    var range = el.getAttribute('data-range');
+    var lo = 0, hi = 0;
+    if (range) { var parts = range.split(','); lo = Math.round(parts[0] / 5); hi = Math.round(parts[1] / 5); }
     var filled = Math.round(pct / 5);
     el.setAttribute('aria-hidden', 'true');
     for (var i = 0; i < 20; i++) {
       var cell = document.createElement('i');
       if (i < filled) cell.className = over ? 'over' : (near ? 'near' : 'on');
+      else if (range && i >= lo && i < hi) cell.className = 'range';
       el.appendChild(cell);
     }
   });
