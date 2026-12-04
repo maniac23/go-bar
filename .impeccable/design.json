@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T13:40:00Z",
+  "generatedAt": "2026-12-04T14:02:35Z",
   "title": "GoBar — menu bar popover",
   "extensions": {
     "colorMeta": {
@@ -168,6 +168,216 @@
           "#C7C7CC",
           "#E5E5EA"
         ]
+      },
+      "meter-fill-dark": {
+        "role": "secondary",
+        "displayName": "Fill Blue (Dark)",
+        "canonical": "#0A6AD6",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0A6AD6",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
+      "link-dark": {
+        "role": "secondary",
+        "displayName": "Link Blue (Dark)",
+        "canonical": "#4DA3FF",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0066CC",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
+      "fresh-green-dark": {
+        "role": "tertiary",
+        "displayName": "Fresh Green (Dark)",
+        "canonical": "#30D158",
+        "tonalRamp": [
+          "#04240F",
+          "#0A4A1F",
+          "#137A33",
+          "#22A347",
+          "#30D158",
+          "#6FDA8C",
+          "#A8EDBB",
+          "#DDF7E4"
+        ]
+      },
+      "stopped-red-dark": {
+        "role": "tertiary",
+        "displayName": "Stopped Red (Dark)",
+        "canonical": "#FF453A",
+        "tonalRamp": [
+          "#3D0603",
+          "#7A0F08",
+          "#B3261E",
+          "#E0342B",
+          "#FF453A",
+          "#FF6B62",
+          "#FFA39D",
+          "#FFD6D3"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Graphite Ink (Dark)",
+        "canonical": "#F5F5F7",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#3A3A3C",
+          "#545456",
+          "#6E6E73",
+          "#8E8E93",
+          "#AEAEB2",
+          "#C7C7CC",
+          "#F5F5F7"
+        ]
+      },
+      "ink-secondary-dark": {
+        "role": "neutral",
+        "displayName": "Secondary Graphite (Dark)",
+        "canonical": "rgba(235, 235, 245, 0.6)",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#3A3A3C",
+          "#545456",
+          "#6E6E73",
+          "#8E8E93",
+          "#AEAEB2",
+          "#D1D1D6",
+          "#EBEBF5"
+        ]
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Tertiary Graphite",
+        "canonical": "rgba(60, 60, 67, 0.42)",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#3A3A3C",
+          "#545456",
+          "#6E6E73",
+          "#8E8E93",
+          "#AEAEB2",
+          "#C7C7CC",
+          "#E5E5EA"
+        ]
+      },
+      "separator": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(60, 60, 67, 0.13)",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#3A3A3C",
+          "#545456",
+          "#6E6E73",
+          "#8E8E93",
+          "#AEAEB2",
+          "#C7C7CC",
+          "#E5E5EA"
+        ]
+      },
+      "cell-empty": {
+        "role": "neutral",
+        "displayName": "Empty Cell",
+        "canonical": "rgba(60, 60, 67, 0.14)",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#3A3A3C",
+          "#545456",
+          "#6E6E73",
+          "#8E8E93",
+          "#AEAEB2",
+          "#C7C7CC",
+          "#E5E5EA"
+        ]
+      },
+      "inset": {
+        "role": "neutral",
+        "displayName": "Inset Fill",
+        "canonical": "rgba(120, 120, 128, 0.10)",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#3A3A3C",
+          "#545456",
+          "#6E6E73",
+          "#8E8E93",
+          "#AEAEB2",
+          "#C7C7CC",
+          "#E5E5EA"
+        ]
+      },
+      "notice-amber-bg": {
+        "role": "primary",
+        "displayName": "Amber Notice Fill",
+        "canonical": "rgba(255, 149, 0, 0.12)",
+        "tonalRamp": [
+          "#2B1A00",
+          "#5C3600",
+          "#8A5300",
+          "#B36F00",
+          "#D98A00",
+          "#FF9500",
+          "#FFD9A3",
+          "#FFF0DB"
+        ]
+      },
+      "notice-amber-ink": {
+        "role": "primary",
+        "displayName": "Amber Notice Ink",
+        "canonical": "#8A5300",
+        "tonalRamp": [
+          "#2B1A00",
+          "#5C3600",
+          "#8A5300",
+          "#B36F00",
+          "#D98A00",
+          "#FF9500",
+          "#FFB340",
+          "#FFD9A3"
+        ]
+      },
+      "notice-red-bg": {
+        "role": "tertiary",
+        "displayName": "Red Notice Fill",
+        "canonical": "rgba(255, 59, 48, 0.10)",
+        "tonalRamp": [
+          "#3D0603",
+          "#7A0F08",
+          "#B3261E",
+          "#E0342B",
+          "#FF3B30",
+          "#FFA39D",
+          "#FFD6D3",
+          "#FFEDEB"
+        ]
+      },
+      "notice-red-ink": {
+        "role": "tertiary",
+        "displayName": "Red Notice Ink",
+        "canonical": "#B3261E",
+        "tonalRamp": [
+          "#3D0603",
+          "#7A0F08",
+          "#B3261E",
+          "#E0342B",
+          "#FF3B30",
+          "#FF6B62",
+          "#FFA39D",
+          "#FFD6D3"
+        ]
       }
     },
     "typographyMeta": {
@@ -317,7 +527,7 @@
   ],
   "narrative": {
     "northStar": "The Calibrated Meter.",
-    "overview": "GoBar is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.",
+    "overview": "GoBar is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.\n\nThe voice is precise, quiet, and plain-spoken. Sentences state what a thing is and stop. State is named rather than implied: refreshing, stale, offline, at the limit, rejected key, no Go access. The system prefers one honest number over a composed impression, and a range with a confidence word over a fabricated date.\n\nDensity is deliberate but low. A data state is 209–379 pt tall at 360 pt wide, sized to its contents rather than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and motion is limited to a reading arriving.",
     "keyCharacteristics": [
       "Three windows at equal weight, never one promoted over the others.",
       "Twenty cells of five percent as the only repeated geometry.",
