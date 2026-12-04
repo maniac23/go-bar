@@ -52,3 +52,15 @@ How much weight a forecast deserves — Low, Medium, or High — based on how mu
 
 **Authoritative source**
 The meter for allowance (percent and reset times). The usage export is best-effort history only.
+
+**API key**
+The OpenCode Go key GoBar uses to read the meter and usage export. It stays on this Mac and is sent only to OpenCode Go.
+
+**Rejected key**
+An API key OpenCode Go refuses (it answers 401). GoBar keeps the key and history and asks for a new key. Nothing is deleted automatically.
+
+**Sign-out**
+Removes the API key and all history. App preferences stay.
+
+**Delete all local data**
+A Settings action that removes the API key and all history, the same as sign-out. There is no export in the first release.
