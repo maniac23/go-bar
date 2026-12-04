@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>GoBar — menu bar popover prototype</title>
+<style>
+  :root{
+    --desk1:#dfe4ea; --desk2:#eef0f2;
+    --surface:rgba(250,250,250,.9);
+    --ink:#1D1D1F; --ink2:rgba(60,60,67,.62); --ink3:rgba(60,60,67,.42);
+    --sep:rgba(60,60,67,.13); --cell:rgba(60,60,67,.14); --inset:rgba(120,120,128,.10);
+    --accent:#0A84FF; --warn:#FF9500; --ok:#34C759; --bad:#FF3B30;
+    --notice:rgba(255,149,0,.12); --noticeInk:#8A5300;
+    --toolbar:rgba(255,255,255,.72); --toolbarBorder:rgba(0,0,0,.09); --pill:rgba(120,120,128,.12);
+  }
+  html[data-theme="dark"]{
+    --desk1:#1c1e21; --desk2:#2b2e31;
+    --surface:rgba(38,38,40,.86);
+    --ink:#F5F5F7; --ink2:rgba(235,235,245,.6); --ink3:rgba(235,235,245,.38);
+    --sep:rgba(235,235,245,.14); --cell:rgba(235,235,245,.16); --inset:rgba(120,120,128,.22);
+    --accent:#0A84FF; --warn:#FF9F0A; --ok:#30D158; --bad:#FF453A;
+    --notice:rgba(255,159,10,.16); --noticeInk:#FFB340;
+    --toolbar:rgba(30,30,32,.74); --toolbarBorder:rgba(255,255,255,.12); --pill:rgba(120,120,128,.22);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:linear-gradient(165deg,var(--desk1),var(--desk2));
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+    transition:background .2s ease;padding:24px 12px;
+  }
+  .panel{
+    width:360px;min-height:440px;flex:none;
+    background:var(--surface);
+    -webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);
+    border:.5px solid var(--sep);border-radius:12px;
+    box-shadow:0 12px 34px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.06);
+    padding:14px 16px 10px;display:flex;flex-direction:column;color:var(--ink);
+    overflow:hidden;
+  }
+  .view{display:none;flex-direction:column;flex:1;min-height:0}
+  .panel[data-state="normal"] .view[data-view="normal"],
+  .panel[data-state="loading"] .view[data-view="loading"],
+  .panel[data-state="empty"] .view[data-view="empty"],
+  .panel[data-state="stale"] .view[data-view="stale"],
+  .panel[data-state="offline"] .view[data-view="offline"],
+  .panel[data-state="error"] .view[data-view="error"],
+  .panel[data-state="insufficient"] .view[data-view="insufficient"]{display:flex}
+
+  header{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;flex:none}
+  .wordmark{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .sync{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .dot.amber{background:var(--warn)}
+  .dot.grey{background:var(--ink3)}
+  .dot.red{background:var(--bad)}
+
+  .row{padding:9px 0 8px;border-bottom:.5px solid var(--sep)}
+  .row:last-of-type{border-bottom:0}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--ink2)}
+  .meta .name{font-weight:500}
+  .value{display:flex;justify-content:space-between;align-items:baseline;margin-top:1px}
+  .pct{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .pct span{font-size:12px;font-weight:400;color:var(--ink2);margin-left:1px}
+  .left{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .cells{display:flex;gap:2px;height:4px;margin-top:7px}
+  .cells i{flex:1;background:var(--cell);border-radius:1px}
+  .cells i.on{background:var(--accent)}
+  .cells i.near{background:var(--warn)}
+
+  .forecast{margin-top:11px;background:var(--inset);border-radius:8px;padding:9px 11px}
+  .fhead{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--ink2);gap:8px}
+  .fval{display:block;margin-top:2px}
+  .fval b{font-size:16px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .fval em{font-style:normal;font-size:11px;color:var(--ink2);margin-left:4px}
+  .fsub{font-size:10px;color:var(--ink2);margin-top:3px}
+  .fbig{font-size:14px;font-weight:600;margin-top:2px;letter-spacing:-.01em}
+  .mini{height:3px;border-radius:2px;background:var(--cell);margin-top:6px;overflow:hidden}
+  .mini i{display:block;height:100%;background:var(--accent);border-radius:2px}
+
+  footer{margin-top:auto;border-top:.5px solid var(--sep);padding-top:9px;display:flex;justify-content:space-between;align-items:center;flex:none}
+  .open{font-size:12px;font-weight:500;color:var(--accent)}
+  .gear{font-size:13px;color:var(--ink2);line-height:1}
+
+  .notice{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--notice);color:var(--noticeInk);border-radius:7px;padding:6px 9px;font-size:11px;margin-bottom:2px}
+  .notice button{font:inherit;font-weight:600;color:inherit;background:none;border:0;cursor:pointer;flex:none}
+  .dim{opacity:.5}
+
+  .center{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 14px}
+  .glyph{width:38px;height:38px;border-radius:10px;background:var(--inset);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+  .glyph svg{width:20px;height:20px;stroke:var(--ink2);fill:none;stroke-width:1.6;stroke-linecap:round}
+  .center h1{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-bottom:5px}
+  .center p{font-size:11.5px;line-height:1.45;color:var(--ink2);max-width:250px}
+  .primary{margin-top:14px;font:inherit;font-size:12px;font-weight:500;color:#fff;background:var(--accent);border:0;border-radius:7px;padding:6px 14px;cursor:pointer}
+  .link{margin-top:9px;font:inherit;font-size:11px;color:var(--accent);background:none;border:0;cursor:pointer}
+
+  .skel{background:var(--cell);border-radius:4px;opacity:.55}
+  .skel-row{padding:11px 0;border-bottom:.5px solid var(--sep)}
+  .skel-row .l1{width:76px;height:9px}
+  .skel-row .l2{width:104px;height:24px;margin-top:6px}
+  .skel-row .l3{width:100%;height:4px;margin-top:8px;border-radius:2px}
+  .skel-forecast{height:74px;border-radius:8px;margin-top:11px;opacity:.55}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:.7}}
+  .skel{animation:pulse 1.6s ease-in-out infinite}
+  @media (prefers-reduced-motion: reduce){.skel{animation:none}}
+  .spinner{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sep);border-top-color:var(--ink2);animation:spin .8s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .toolbar{display:flex;align-items:center;gap:10px;max-width:760px;flex-wrap:wrap;justify-content:center}
+  .pills{display:flex;gap:2px;background:var(--toolbar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--toolbarBorder);border-radius:999px;padding:4px}
+  .pills button{font:inherit;font-size:10.5px;color:var(--ink2);background:none;border:0;border-radius:999px;padding:4px 9px;cursor:pointer;white-space:nowrap}
+  .pills button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  .theme{display:flex;gap:2px;background:var(--toolbar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--toolbarBorder);border-radius:999px;padding:4px}
+  .theme button{font:inherit;font-size:10.5px;color:var(--ink2);background:none;border:0;border-radius:999px;padding:4px 10px;cursor:pointer}
+  .theme button[aria-pressed="true"]{background:var(--pill);color:var(--ink)}
+  .caption{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);text-align:center}
+</style>
+</head>
+<body>
+  <div class="panel" id="panel" data-state="normal">
+
+    <div class="view" data-view="normal">
+      <header><div class="wordmark">GoBar</div><div class="sync"><span class="dot"></span>Updated 2 min ago</div></header>
+      <section class="row">
+        <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="cells" data-pct="60"></div>
+      </section>
+      <section class="row">
+        <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="cells" data-pct="40"></div>
+      </section>
+      <section class="row">
+        <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
+        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
+        <div class="cells" data-pct="80" data-near="true"></div>
+      </section>
+      <div class="forecast">
+        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Medium</span></div>
+        <div class="fval"><b>85&ndash;95%</b><em>used</em></div>
+        <div class="fsub">29 days observed &middot; from your own readings</div>
+      </div>
+      <footer><span class="open">Open Dashboard</span><span class="gear">&#9881;</span></footer>
+    </div>
+
+    <div class="view" data-view="loading">
+      <header><div class="wordmark">GoBar</div><div class="sync"><span class="spinner"></span>Checking your allowance&hellip;</div></header>
+      <div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>
+      <div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>
+      <div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>
+      <div class="skel skel-forecast"></div>
+      <footer><span class="open">Open Dashboard</span><span class="gear">&#9881;</span></footer>
+    </div>
+
+    <div class="view" data-view="empty">
+      <header><div class="wordmark">GoBar</div><div class="sync"><span class="dot grey"></span>Waiting for first reading</div></header>
+      <div class="center">
+        <div class="glyph"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.2-5.4"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+        <h1>No readings yet</h1>
+        <p>GoBar checks your Go allowance every few minutes. The first reading will appear here.</p>
+        <button class="primary">Check now</button>
+      </div>
+      <footer><span class="open">Settings</span><span class="gear">&#9881;</span></footer>
+    </div>
+
+    <div class="view" data-view="stale">
+      <header><div class="wordmark">GoBar</div><div class="sync"><span class="dot amber"></span>Updated 47 min ago</div></header>
+      <div class="notice"><span>Readings may be out of date.</span><button>Refresh</button></div>
+      <section class="row">
+        <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="cells" data-pct="60"></div>
+      </section>
+      <section class="row">
+        <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="cells" data-pct="40"></div>
+      </section>
+      <section class="row">
+        <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
+        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
+        <div class="cells" data-pct="80" data-near="true"></div>
+      </section>
+      <div class="forecast">
+        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Medium</span></div>
+        <div class="fval"><b>85&ndash;95%</b><em>used</em></div>
+        <div class="fsub">29 days observed &middot; from your own readings</div>
+      </div>
+      <footer><span class="open">Open Dashboard</span><span class="gear">&#9881;</span></footer>
+    </div>
+
+    <div class="view" data-view="offline">
+      <header><div class="wordmark">GoBar</div><div class="sync"><span class="dot grey"></span>Offline</div></header>
+      <div class="notice"><span>Last reading at 18:02.</span><button>Retry</button></div>
+      <section class="row dim">
+        <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="cells" data-pct="60"></div>
+      </section>
+      <section class="row dim">
+        <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="cells" data-pct="40"></div>
+      </section>
+      <section class="row dim">
+        <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
+        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
+        <div class="cells" data-pct="80" data-near="true"></div>
+      </section>
+      <div class="forecast dim">
+        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Medium</span></div>
+        <div class="fval"><b>85&ndash;95%</b><em>used</em></div>
+        <div class="fsub">29 days observed &middot; from your own readings</div>
+      </div>
+      <footer><span class="open">Open Dashboard</span><span class="gear">&#9881;</span></footer>
+    </div>
+
+    <div class="view" data-view="error">
+      <header><div class="wordmark">GoBar</div><div class="sync"><span class="dot red"></span>Not connected</div></header>
+      <div class="center">
+        <div class="glyph"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="9" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+        <h1>Your API key was rejected</h1>
+        <p>GoBar can&rsquo;t read your usage until the key is replaced. Add a Read only key in Settings.</p>
+        <button class="primary">Open Settings</button>
+      </div>
+      <footer><span class="gear" style="margin-left:auto">&#9881;</span></footer>
+    </div>
+
+    <div class="view" data-view="insufficient">
+      <header><div class="wordmark">GoBar</div><div class="sync"><span class="dot"></span>Updated 2 min ago</div></header>
+      <section class="row">
+        <div class="meta"><span class="name">5-hour window</span><span>Resets 18:40</span></div>
+        <div class="value"><span class="pct">60<span>%</span></span><span class="left">in 2h 14m</span></div>
+        <div class="cells" data-pct="60"></div>
+      </section>
+      <section class="row">
+        <div class="meta"><span class="name">Weekly window</span><span>Resets Mon 09:00</span></div>
+        <div class="value"><span class="pct">40<span>%</span></span><span class="left">in 2d 16h</span></div>
+        <div class="cells" data-pct="40"></div>
+      </section>
+      <section class="row">
+        <div class="meta"><span class="name">Monthly window</span><span>Resets Sat 09:00</span></div>
+        <div class="value"><span class="pct">80<span>%</span></span><span class="left">in 16h 34m</span></div>
+        <div class="cells" data-pct="80" data-near="true"></div>
+      </section>
+      <div class="forecast">
+        <div class="fhead"><span>Monthly forecast &middot; at reset</span><span>Not yet available</span></div>
+        <div class="fbig">Needs more history</div>
+        <div class="fsub">7 of 12 hours observed &middot; 3 readings</div>
+        <div class="mini"><i style="width:58%"></i></div>
+      </div>
+      <footer><span class="open">Open Dashboard</span><span class="gear">&#9881;</span></footer>
+    </div>
+
+  </div>
+
+  <div class="toolbar">
+    <div class="pills" role="group" aria-label="Prototype state">
+      <button data-set-state="normal" aria-pressed="true">Normal</button>
+      <button data-set-state="loading" aria-pressed="false">Loading</button>
+      <button data-set-state="empty" aria-pressed="false">Empty</button>
+      <button data-set-state="stale" aria-pressed="false">Stale</button>
+      <button data-set-state="offline" aria-pressed="false">Offline</button>
+      <button data-set-state="error" aria-pressed="false">Error</button>
+      <button data-set-state="insufficient" aria-pressed="false">No forecast</button>
+    </div>
+    <div class="theme" role="group" aria-label="Prototype appearance">
+      <button data-set-theme="light" aria-pressed="true">Light</button>
+      <button data-set-theme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+  <div class="caption">Prototype for issue #12 &middot; not production &middot; sample data</div>
+
+<script>
+  var panel = document.getElementById('panel');
+
+  document.querySelectorAll('.cells[data-pct]').forEach(function (el) {
+    var pct = parseInt(el.getAttribute('data-pct'), 10);
+    var near = el.hasAttribute('data-near');
+    var filled = Math.round(pct / 5);
+    for (var i = 0; i < 20; i++) {
+      var cell = document.createElement('i');
+      if (i < filled) cell.className = near ? 'near' : 'on';
+      el.appendChild(cell);
+    }
+  });
+
+  function press(selector, active) {
+    document.querySelectorAll(selector).forEach(function (b) {
+      b.setAttribute('aria-pressed', b === active ? 'true' : 'false');
+    });
+  }
+
+  document.querySelectorAll('[data-set-state]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      panel.setAttribute('data-state', b.getAttribute('data-set-state'));
+      press('[data-set-state]', b);
+    });
+  });
+
+  document.querySelectorAll('[data-set-theme]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.documentElement.setAttribute('data-theme', b.getAttribute('data-set-theme'));
+      press('[data-set-theme]', b);
+    });
+  });
+</script>
+</body>
+</html>
