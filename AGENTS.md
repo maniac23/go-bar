@@ -13,3 +13,7 @@ Five canonical roles; each label string equals its role name. See `docs/agents/t
 ### Domain docs
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Design
+
+Read `DESIGN.md` before building, changing, or reviewing any UI. Its frontmatter tokens are normative; the prose explains how to apply them.
