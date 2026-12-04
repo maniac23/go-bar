@@ -132,7 +132,11 @@
   .skel{animation:pulse 1.6s ease-in-out infinite}
   .spinner{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sep);border-top-color:var(--ink2);animation:spin .8s linear infinite;flex:none}
   @keyframes spin{to{transform:rotate(360deg)}}
-  @media (prefers-reduced-motion: reduce){.skel,.spinner,.panel[data-state="refreshing"] .icobtn svg{animation:none}body{transition:none}}
+  @keyframes cellIn{from{opacity:.35;transform:scaleY(.4)}to{opacity:1;transform:scaleY(1)}}
+  .cells i.enter{animation:cellIn 180ms ease-out both}
+  @keyframes whenIn{from{opacity:0}to{opacity:1}}
+  .sync .when.bump{animation:whenIn 180ms ease-out}
+  @media (prefers-reduced-motion: reduce){.skel,.spinner,.panel[data-state="refreshing"] .icobtn svg,.cells i.enter,.sync .when.bump{animation:none}body{transition:none}}
 
   .toolbar{display:flex;align-items:center;gap:10px;max-width:760px;flex-wrap:wrap;justify-content:center}
   .pills{display:flex;gap:2px;background:var(--toolbar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--toolbarBorder);border-radius:999px;padding:4px;flex-wrap:wrap;justify-content:center}
@@ -408,22 +412,42 @@
 <script>
   var panel = document.getElementById('panel');
 
-  document.querySelectorAll('.cells[data-pct]').forEach(function (el) {
-    var pct = parseInt(el.getAttribute('data-pct'), 10);
+  function paintCells(el, pct, animate, fromPct) {
     var near = el.hasAttribute('data-near');
     var over = el.hasAttribute('data-over');
     var range = el.getAttribute('data-range');
     var lo = 0, hi = 0;
     if (range) { var parts = range.split(','); lo = Math.round(parts[0] / 5); hi = Math.round(parts[1] / 5); }
     var filled = Math.round(pct / 5);
+    var was = fromPct == null ? -1 : Math.round(fromPct / 5);
+    el.innerHTML = '';
     el.setAttribute('aria-hidden', 'true');
     for (var i = 0; i < 20; i++) {
       var cell = document.createElement('i');
       if (i < filled) cell.className = over ? 'over' : (near ? 'near' : 'on');
       else if (range && i >= lo && i < hi) cell.className = 'range';
+      if (animate && i >= was && i < filled) {
+        cell.className += ' enter';
+        cell.style.animationDelay = (i * 9) + 'ms';
+      }
       el.appendChild(cell);
     }
+  }
+
+  document.querySelectorAll('.cells[data-pct]').forEach(function (el) {
+    paintCells(el, parseInt(el.getAttribute('data-pct'), 10), false);
   });
+
+  function countTo(node, from, to, ms) {
+    var start = performance.now();
+    function tick(now) {
+      var t = Math.min(1, (now - start) / ms);
+      var eased = 1 - Math.pow(1 - t, 3);
+      node.nodeValue = Math.round(from + (to - from) * eased);
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
 
   function closeHelp() {
     document.querySelectorAll('.help').forEach(function (h) { h.hidden = true; });
@@ -462,6 +486,57 @@
       document.documentElement.setAttribute('data-theme', b.getAttribute('data-set-theme'));
       press('[data-set-theme]', b);
     });
+  });
+
+  var readings = [[60, 40, 80], [65, 45, 83]];
+  var readingIndex = 0;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var refreshTimer = null;
+
+  function finishRefresh() {
+    if (panel.getAttribute('data-state') !== 'refreshing') return;
+    readingIndex = 1 - readingIndex;
+    var vals = readings[readingIndex];
+    document.querySelectorAll('.view[data-view="normal"] .row').forEach(function (row, i) {
+      var pct = row.querySelector('.pct');
+      var cells = row.querySelector('.cells');
+      var from = parseInt(pct.firstChild.nodeValue, 10);
+      var to = vals[i];
+      var was = parseInt(cells.getAttribute('data-pct'), 10);
+      cells.setAttribute('data-pct', to);
+      paintCells(cells, to, !reduceMotion.matches, was);
+      if (reduceMotion.matches) pct.firstChild.nodeValue = to;
+      else countTo(pct.firstChild, from, to, 360);
+    });
+    panel.setAttribute('data-state', 'normal');
+    ['stale', 'offline'].forEach(function (name) {
+      document.querySelectorAll('.view[data-view="' + name + '"] .row').forEach(function (row, i) {
+        var pct = row.querySelector('.pct');
+        var cells = row.querySelector('.cells');
+        pct.firstChild.nodeValue = vals[i];
+        cells.setAttribute('data-pct', vals[i]);
+        paintCells(cells, vals[i], false);
+      });
+    });
+    var when = document.querySelector('.view[data-view="normal"] .sync .when');
+    when.textContent = 'Updated just now';
+    when.classList.remove('bump');
+    void when.offsetWidth;
+    if (!reduceMotion.matches) when.classList.add('bump');
+    press('[data-set-state]', document.querySelector('[data-set-state="normal"]'));
+  }
+
+  function startRefresh() {
+    if (panel.getAttribute('data-state') === 'refreshing') return;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    closeHelp();
+    panel.setAttribute('data-state', 'refreshing');
+    press('[data-set-state]', document.querySelector('[data-set-state="refreshing"]'));
+    refreshTimer = setTimeout(finishRefresh, 1000);
+  }
+
+  document.querySelectorAll('.view[data-view="normal"] .icobtn, .view[data-view="stale"] .icobtn, .view[data-view="offline"] .icobtn, .view[data-view="offline"] .notice button').forEach(function (b) {
+    b.addEventListener('click', startRefresh);
   });
 </script>
 </body>
