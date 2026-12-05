@@ -85,10 +85,9 @@ only; sandboxed, ad-hoc signed, and not notarized for now (ADR 0003); no update 
 
 Out of scope for the first release: near-limit notifications or any interrupting alert
 (display only), percentage in the menu bar label, exporting local data, general OpenCode
-management.
+management, and update checks (no Sparkle).
 
-Undecided: distribution beyond personal use, testing strategy, dashboard sections beyond
-Overview / Usage history / Models / Forecasts / Settings, exact stale-data thresholds.
+Undecided: distribution beyond personal use.
 
 ## Brand Commitments
 
@@ -100,11 +99,12 @@ uncertainty in every number shown.
 
 - `GLOSSARY.md` — the vocabulary later work must use.
 - `docs/adr/0001-forecast-method.md`, `0002-status-item-over-menubarextra.md`,
-  `0003-unpaid-distribution-file-keychain.md`, `0004-permanent-app-identity.md`.
+  `0003-unpaid-distribution-file-keychain.md`, `0004-permanent-app-identity.md`,
+  `0005-testing-seams-and-package-layout.md`.
 - `docs/research/` — endpoints, auth and limits, usage export, menu bar lifecycle,
   keychain and distribution: verified facts, assumptions, open questions.
-- Real redacted Go meter and export responses captured on a personal account (issue #7
-  resolution), not committed to the repo.
+- `Fixtures/` — redacted meter, usage-export, and models responses captured on a personal
+  account (issues #7 and #22).
 - Absent and not to be invented: testimonials, customer names, benchmarks, pricing,
   press, screenshots, brand assets.
 
