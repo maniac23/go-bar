@@ -2,14 +2,14 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-04
-- **Ticket:** [#9](https://github.com/maniac23/go-bar/issues/9)
+- **Ticket:** [#9](https://github.com/maniac23/goscope/issues/9)
 
 ## Context
 
 - The meter (`GET /inference/go/v1/usage`) is the authoritative source for allowance: a whole-number percent and a reset time per usage window.
 - The usage export is daily, per UTC day and model, with requests, tokens, and list-price dollars. It has no intraday timestamps, and the dollars-to-percent conversion is unverified.
 - Product rules: forecasts come only from the user's own history; no generic or per-model request estimates; monetary cost never stands in for allowance; reset periods are respected; no false precision.
-- Percent is an integer, polled roughly every 5 minutes, and GoBar keeps meter readings for 30 days.
+- Percent is an integer, polled roughly every 5 minutes, and GoScope keeps meter readings for 30 days.
 - The monthly window resets on a subscription-anchored date, not the calendar month.
 
 ## Decision
@@ -30,7 +30,7 @@
 ## Consequences
 
 - The forecast is coarse: integer percent can hide small changes, and an abrupt change in usage can invalidate the projection. The range and confidence word are the only honesty mechanisms.
-- A user who starts GoBar mid-period sees no forecast until 12 hours of readings exist. A reinstall starts the warm-up over.
+- A user who starts GoScope mid-period sees no forecast until 12 hours of readings exist. A reinstall starts the warm-up over.
 - A monthly-only forecast can look safe while the weekly window blocks usage. Accepted, because all three meters remain visible.
 - No forecast is possible without meter readings. The export alone cannot produce one.
 - The method is cheap to compute, needs no extra API calls, and is explainable in one sentence.

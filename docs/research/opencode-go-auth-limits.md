@@ -66,7 +66,7 @@ Sources: [Usage export, Errors](https://opencode.ai/docs/console/api/usage-expor
 
 ## ASSUMPTIONS
 
-- **Read-only key for go-bar:** a key with only **Usage › Read** should be enough for the Console usage export. Assumed from the permission table; not tested with a real key.
+- **Read-only key for goscope:** a key with only **Usage › Read** should be enough for the Console usage export. Assumed from the permission table; not tested with a real key.
 - **Go usage meter works with a Restricted key:** the docs say "use the same key you use for Go" but do not state required permissions for `/inference/go/v1/usage`. Assumed it requires only a valid subscriber key; not verified.
 - **No ETag support:** no docs mention `ETag`, `Last-Modified`, or `Cache-Control` for `/inference/go/v1/usage`. Assumed to be uncached/no ETag; not checked with a live request.
 - **Polling interval:** no documented limit on the usage meter. Community code uses 5 to 15 minute intervals (for example [sub2api opencode_go_usage.go](https://github.com/Wei-Shaw/sub2api/blob/main/backend/internal/service/opencode_go_usage.go), minimum interval 5 minutes). Choice of interval is a guess.
@@ -75,7 +75,7 @@ Sources: [Usage export, Errors](https://opencode.ai/docs/console/api/usage-expor
 ## OPEN QUESTIONS
 
 1. Does `/inference/go/v1/usage` support `ETag`, `Cache-Control`, or `Retry-After` on its own responses? Needs a live `curl -i` with a Go key (never paste the key).
-2. Which path is canonical: docs say `https://opencode.ai/inference/go/v1/usage`; source and PRs use `https://opencode.ai/zen/go/v1/usage`. Both appear to work; confirm which one go-bar should call.
+2. Which path is canonical: docs say `https://opencode.ai/inference/go/v1/usage`; source and PRs use `https://opencode.ai/zen/go/v1/usage`. Both appear to work; confirm which one goscope should call.
 3. Does the usage meter itself return `429` when polled too often? Not documented.
 4. Is there a documented per-model or USD breakdown for Go usage? Not in docs. Open feature request: [issue #63925](https://github.com/anomalyco/opencode/issues/63925). Per-request `opencode.allowance` in inference responses is the only documented per-request cost signal.
 5. Can a restricted key be limited to Usage › Read and still call the Go usage meter? Needs a test with a real key.

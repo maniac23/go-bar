@@ -1,6 +1,6 @@
 # Research: Keychain, sandboxing, local data privacy, and distribution
 
-Ticket: maniac23/go-bar #6. Scope: store the OpenCode Go API key for a macOS 26+ menu bar app (SwiftUI, SwiftData).
+Ticket: maniac23/goscope #6. Scope: store the OpenCode Go API key for a macOS 26+ menu bar app (SwiftUI, SwiftData).
 
 Legend: **[V]** verified against a cited source. **[A]** assumption, not verified against a source here. **[Q]** open question.
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-04T14:02:35Z",
-  "title": "GoBar — menu bar popover",
+  "title": "GoScope — menu bar popover",
   "extensions": {
     "colorMeta": {
       "signal-amber": {
@@ -527,7 +527,7 @@
   ],
   "narrative": {
     "northStar": "The Calibrated Meter.",
-    "overview": "GoBar is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.\n\nThe voice is precise, quiet, and plain-spoken. Sentences state what a thing is and stop. State is named rather than implied: refreshing, stale, offline, at the limit, rejected key, no Go access. The system prefers one honest number over a composed impression, and a range with a confidence word over a fabricated date.\n\nDensity is deliberate but low. A data state is 209–379 pt tall at 360 pt wide, sized to its contents rather than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and motion is limited to a reading arriving.",
+    "overview": "GoScope is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.\n\nThe voice is precise, quiet, and plain-spoken. Sentences state what a thing is and stop. State is named rather than implied: refreshing, stale, offline, at the limit, rejected key, no Go access. The system prefers one honest number over a composed impression, and a range with a confidence word over a fabricated date.\n\nDensity is deliberate but low. A data state is 209–379 pt tall at 360 pt wide, sized to its contents rather than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and motion is limited to a reading arriving.",
     "keyCharacteristics": [
       "Three windows at equal weight, never one promoted over the others.",
       "Twenty cells of five percent as the only repeated geometry.",

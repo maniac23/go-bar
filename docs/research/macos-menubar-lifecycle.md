@@ -1,10 +1,10 @@
 # macOS menu bar lifecycle, popover, and background refresh (macOS 26)
 
-Ticket: maniac23/go-bar #5. Written for a newcomer to macOS. Each claim is tagged **VERIFIED** (Apple docs or a named source, linked), **ASSUMPTION** (reasoned, not checked), or **OPEN** (needs a prototype or Apple confirmation).
+Ticket: maniac23/goscope #5. Written for a newcomer to macOS. Each claim is tagged **VERIFIED** (Apple docs or a named source, linked), **ASSUMPTION** (reasoned, not checked), or **OPEN** (needs a prototype or Apple confirmation).
 
 ## Short answer
 
-GoBar can use `MenuBarExtra` with `.menuBarExtraStyle(.window)` for its popover. It cannot be opened or closed from code through public SwiftUI API, so it will need `MenuBarExtraAccess` or an `NSStatusItem` + `NSPanel` bridge for that. A separate dashboard is a normal `Window` scene opened through `openSettings`-style actions or AppKit, and the app must switch to a regular activation policy to bring it forward. Refresh timers stop while the Mac sleeps and do not run after quit. The 5-minute target is realistic only while the app is running and idle-tolerant. Use `NSBackgroundActivityScheduler` for intervals of 10 minutes or more. The 30- and 1440-minute targets fit well inside that API. A 1440-minute refresh is best run as a scheduled background task so it can happen after a wake.
+GoScope can use `MenuBarExtra` with `.menuBarExtraStyle(.window)` for its popover. It cannot be opened or closed from code through public SwiftUI API, so it will need `MenuBarExtraAccess` or an `NSStatusItem` + `NSPanel` bridge for that. A separate dashboard is a normal `Window` scene opened through `openSettings`-style actions or AppKit, and the app must switch to a regular activation policy to bring it forward. Refresh timers stop while the Mac sleeps and do not run after quit. The 5-minute target is realistic only while the app is running and idle-tolerant. Use `NSBackgroundActivityScheduler` for intervals of 10 minutes or more. The 30- and 1440-minute targets fit well inside that API. A 1440-minute refresh is best run as a scheduled background task so it can happen after a wake.
 
 ## 1. MenuBarExtra and popover style
 
@@ -13,7 +13,7 @@ GoBar can use `MenuBarExtra` with `.menuBarExtraStyle(.window)` for its popover.
 - **VERIFIED.** Apple's docs say the `.window` style is for "complex or data rich" extras. Apple's own examples use it for charts and grids. Source: [MenuBarExtra](https://developer.apple.com/documentation/SwiftUI/MenuBarExtra).
 - **VERIFIED.** If the user removes a menu-bar-only extra from the menu bar, the app quits automatically. Do not combine `MenuBarExtra` with other scenes in an app that should stay alive. Source: [MenuBarExtra init](https://developer.apple.com/documentation/swiftui/menubarextra/init(content:label:)).
 - **VERIFIED.** For a menu-bar-only app, set `LSUIElement` to `true` in Info.plist to hide the Dock icon. Source: [MenuBarExtra](https://developer.apple.com/documentation/SwiftUI/MenuBarExtra).
-- **VERIFIED (Apple HIG as quoted by a secondary source).** Apple's HIG says to show a menu rather than a popover unless the functionality is too complex for a menu. GoBar's usage view is complex enough to justify `.window`. Source: quoted in [SummonOS surface notes](https://summonos.vercel.app/docs/ux-surfaces/01-menu-bar/). Check the HIG directly before relying on it.
+- **VERIFIED (Apple HIG as quoted by a secondary source).** Apple's HIG says to show a menu rather than a popover unless the functionality is too complex for a menu. GoScope's usage view is complex enough to justify `.window`. Source: quoted in [SummonOS surface notes](https://summonos.vercel.app/docs/ux-surfaces/01-menu-bar/). Check the HIG directly before relying on it.
 
 ### Open and close behavior
 
@@ -62,7 +62,7 @@ GoBar can use `MenuBarExtra` with `.menuBarExtraStyle(.window)` for its popover.
 ## Open questions
 
 - Is a new dependency (`MenuBarExtraAccess`) acceptable? Repo rules require asking first.
-- Does GoBar need to refresh while the Mac is asleep? If not, the wake catch-up design is enough.
+- Does GoScope need to refresh while the Mac is asleep? If not, the wake catch-up design is enough.
 - Should the 5-minute refresh run only while the popover is open? That would cut the energy cost, but the menu bar value would go stale.
 
 ## Sources

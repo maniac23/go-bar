@@ -1,4 +1,4 @@
-# go-bar
+# GoScope
 
 > Stub README — replace with what this project actually does.
 
@@ -10,7 +10,7 @@ Early scaffold. Only agent configuration exists so far.
 
 Nothing to build yet. Agent and contributor conventions live in [`AGENTS.md`](./AGENTS.md).
 
-Issues are tracked in [GitHub Issues](https://github.com/maniac23/go-bar/issues).
+Issues are tracked in [GitHub Issues](https://github.com/maniac23/goscope/issues).
 
 ## License
 

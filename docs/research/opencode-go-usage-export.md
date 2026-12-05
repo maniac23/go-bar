@@ -1,6 +1,6 @@
 # OpenCode Go usage export, reset periods, and account association
 
-Ticket: maniac23/go-bar#3. Checked 2026-12-04 against the OpenCode docs source and live docs pages.
+Ticket: maniac23/goscope#3. Checked 2026-12-04 against the OpenCode docs source and live docs pages.
 
 ## Short answer
 
@@ -68,13 +68,13 @@ Source: [console/go.mdx](https://github.com/anomalyco/opencode/blob/dev/services
 
 ## OPEN QUESTIONS
 
-1. Which key does GoBar use? The meter endpoint accepts a Go subscriber's personal key or a service account key. The export needs **Usage › Read**, which a member's personal key does not have. A member on Go Teams cannot export; an owner or admin can export the whole workspace.
+1. Which key does GoScope use? The meter endpoint accepts a Go subscriber's personal key or a service account key. The export needs **Usage › Read**, which a member's personal key does not have. A member on Go Teams cannot export; an owner or admin can export the whole workspace.
 2. Does the export's `cost_usd`, summed per model and divided by `go.monthly_usage`, match the meter's `percent`? Needs a live test against one account.
 3. Does the export include the earlier missing-records window reported in #50912? Current status unknown.
 4. Exact `provider` label for Go rows in the export.
 5. Whether the live `opencode.ai/docs` pages are the same as the `dev` branch source checked here (checked on live page: yes for export; not all pages were compared).
 
-## Implication for GoBar
+## Implication for GoScope
 
 - Use `/inference/go/v1/usage` for live limit meters (5-hour, weekly, monthly). It works with the same Go key and needs no Console role.
 - Use the export only for history and cost breakdowns, and only with an owner/admin personal key or a service account key with Usage › Read. Show a clear error for `403`, since it means the key lacks permission.

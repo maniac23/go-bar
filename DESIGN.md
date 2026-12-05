@@ -1,5 +1,5 @@
 ---
-name: GoBar
+name: GoScope
 description: Read-only OpenCode Go allowance meter for the macOS menu bar.
 colors:
   signal-amber: "#FF9500"
@@ -130,10 +130,10 @@ components:
     padding: "6px 9px"
 ---
 
-# GoBar Design System
+# GoScope Design System
 
 <!-- impeccable:design-map -->
-Name: GoBar
+Name: GoScope
 Colors: primary: signal-amber #FF9500; secondary: meter-blue #0A84FF; tertiary: fresh-green #34C759; neutral: ink #1D1D1F; primary: signal-amber-dark #FF9F0A; secondary: meter-fill #0066CC (+19 more in the sidecar)
 Fonts: -apple-system (display, headline, title, body, label, micro)
 Spacing: gap 2px, micro 4px, tight 7px, base 9px, inset 14px, frame 16px

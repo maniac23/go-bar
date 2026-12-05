@@ -1,5 +1,5 @@
 ---
-name: GoBar
+name: GoScope
 description: Read-only OpenCode Go allowance meter for the macOS menu bar.
 colors:
   signal-amber: "#FF9500"
@@ -130,13 +130,13 @@ components:
     padding: "6px 9px"
 ---
 
-# GoBar Design System
+# GoScope Design System
 
 ## Overview
 
 "The Calibrated Meter."
 
-GoBar is a meter, not a dashboard. The popover presents three usage windows at
+GoScope is a meter, not a dashboard. The popover presents three usage windows at
 equal weight, each as a percentage and a track of twenty cells worth five percent
 each. The number is the subject; the track is its calibration. Nothing else in the
 panel competes for that role.

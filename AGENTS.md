@@ -1,10 +1,10 @@
-# go-bar
+# GoScope
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues in `maniac23/go-bar`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live as GitHub issues in `maniac23/goscope`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

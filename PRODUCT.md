@@ -6,7 +6,7 @@
 
 ios
 
-<!-- GoBar is a native macOS 26 menu bar app. `ios` is the Apple-native bucket in
+<!-- GoScope is a native macOS 26 menu bar app. `ios` is the Apple-native bucket in
      Impeccable's platform field, not an iPhone target. -->
 
 ## Stack
@@ -56,8 +56,8 @@ data cannot support. Strictly read-only: it never sends an inference request.
   popover is the daily surface, and the dashboard window is opened deliberately.
 - One credential: a personal Go key restricted to Read only, created in the OpenCode
   Console, living on this Mac only.
-- The Mac sleeps and wakes; the app catches up on wake and launch and reports stale
-  readings instead of pretending freshness.
+- The Mac sleeps and wakes; the app catches up on wake and launch, including a login
+  launch, and reports stale readings instead of pretending freshness.
 - Source data is UTC. History is grouped by the user's local day and labelled as such,
   so one UTC day can split across two local days.
 - Two separate sources, never merged into one claimed number: the meter (percent and
@@ -69,38 +69,38 @@ data cannot support. Strictly read-only: it never sends an inference request.
 
 Confirmed: three-window meter display; per-model requests, tokens, and list-price value;
 local-day history over 30 days; monthly forecast with range and confidence; Settings with
-sign-out and "Delete all local data"; states for 401 (rejected key), 403 (no Go
-subscription or key permission), offline, stale readings, and rate-limited shown as 100%;
-refresh targets of roughly 5 min meter, 30 min export, 24 h models, as preferences rather
-than guarantees; no percentage text in the menu bar label.
+sign-out and "Delete all local data"; launch at login as an opt-in login item, off by
+default, available only when GoScope runs from an Applications folder; states for 401
+(rejected key), 403 (no Go subscription or key permission), offline, stale readings, and
+rate-limited shown as 100%; refresh targets of roughly 5 min meter, 30 min export, 24 h
+models, as preferences rather than guarantees; no percentage text in the menu bar label.
 
 Constraints: read-only — no inference requests, no OpenCode config edits, no key or
-provider management beyond GoBar's own connection; forecasts from the user's own meter
+provider management beyond GoScope's own connection; forecasts from the user's own meter
 readings only, never generic or per-model request estimates; monetary cost never
 represents allowance; reset periods respected; no false precision (5% rounding, no
 limit dates); per-model views never claim an allowance share; only HTTPS to OpenCode Go
 leaves the Mac; key only in the file-based Keychain; logs hold status codes and timestamps
-only; sandboxed, unsigned and not notarized for now (ADR 0003); no update checks.
+only; sandboxed, ad-hoc signed, and not notarized for now (ADR 0003); no update checks.
 
 Out of scope for the first release: near-limit notifications or any interrupting alert
 (display only), percentage in the menu bar label, exporting local data, general OpenCode
 management.
 
-Undecided: final application name (GoBar is temporary), launch at login, distribution
-beyond personal use, testing strategy, dashboard sections beyond Overview / Usage history
-/ Models / Forecasts / Settings, exact stale-data thresholds.
+Undecided: distribution beyond personal use, testing strategy, dashboard sections beyond
+Overview / Usage history / Models / Forecasts / Settings, exact stale-data thresholds.
 
 ## Brand Commitments
 
-"GoBar" is a temporary name. No logo, app icon, type, or color system exists yet. The
-commitments that already bind: read-only, privacy-first (the key stays on your Mac), and
-honest about uncertainty in every number shown.
+The name is GoScope. No logo, app icon, type, or color system exists yet. The commitments
+that already bind: read-only, privacy-first (the key stays on your Mac), and honest about
+uncertainty in every number shown.
 
 ## Evidence on Hand
 
 - `GLOSSARY.md` — the vocabulary later work must use.
 - `docs/adr/0001-forecast-method.md`, `0002-status-item-over-menubarextra.md`,
-  `0003-unpaid-distribution-file-keychain.md`.
+  `0003-unpaid-distribution-file-keychain.md`, `0004-permanent-app-identity.md`.
 - `docs/research/` — endpoints, auth and limits, usage export, menu bar lifecycle,
   keychain and distribution: verified facts, assumptions, open questions.
 - Real redacted Go meter and export responses captured on a personal account (issue #7

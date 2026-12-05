@@ -1,6 +1,6 @@
 # OpenCode Go: usage and model endpoints
 
-Ticket: maniac23/go-bar #2. Checked on 2026-12-04.
+Ticket: maniac23/goscope #2. Checked on 2026-12-04.
 
 Sources:
 - Go docs: https://opencode.ai/docs/go (sections "Usage limits", "Endpoints", "Usage")
