@@ -128,14 +128,24 @@
 
   /* Content */
   .content-col{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
-  .band{flex:none;display:flex;align-items:center;gap:18px;padding:8px 20px;border-bottom:.5px solid var(--sep);background:var(--inset);overflow-x:auto}
-  .band-item{display:flex;align-items:center;gap:7px;flex:none}
-  .band-label{font-size:11px;color:var(--ink2);white-space:nowrap}
-  .band-value{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-  .band-cells{display:flex;gap:1px;width:76px;flex:none}
+  .band{flex:none;padding:6px 20px 5px;border-bottom:.5px solid var(--sep);background:var(--inset)}
+  .band-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;position:relative}
+  .band-item{display:flex;align-items:center;gap:7px;min-width:0;padding:2px 4px;margin:-2px -4px;border-radius:5px;text-align:left;cursor:default}
+  .band-item:hover{background:var(--hover)}
+  .band-item:focus-visible{outline-offset:-1px}
+  .band-label{font-size:11px;color:var(--ink2);white-space:nowrap;flex:none;width:34px}
+  .band-value{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;flex:none;width:34px}
+  .band-cells{display:flex;gap:1px;flex:1;min-width:52px}
   .band-cells i{flex:1;height:4px;background:var(--cell);border-radius:1px;position:relative;overflow:hidden}
-  .band-cells i b{display:block;height:100%;background:var(--accent)}
-  .band-fresh{margin-left:auto;font-size:11px;color:var(--ink2);white-space:nowrap;display:flex;align-items:center;gap:5px}
+  .band-cells i b{display:block;height:100%;background:var(--accent);transform-origin:left center;will-change:transform}
+  .band-readout{display:flex;align-items:center;gap:5px;min-height:15px;margin-top:3px;font-size:11px;line-height:15px;color:var(--ink2);white-space:nowrap;overflow:hidden}
+  .band-readout.has-detail .band-status{flex:none}
+  .band-status{display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow:hidden}
+  .band-status-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .band-detail{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+  .band-detail:not([hidden]){animation:bandDetailIn .14s ease-out}
+  @keyframes bandDetailIn{from{opacity:0;transform:translateY(1px)}to{opacity:1;transform:none}}
+  .band-sheen{position:absolute;top:1px;bottom:1px;left:0;width:1px;background:var(--ink);opacity:0;pointer-events:none;will-change:transform,opacity}
 
   .banner-wrap{flex:none;padding:0 20px}
   .banner{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:7px;font-size:11px;line-height:1.45;margin-top:10px}
@@ -158,6 +168,7 @@
   @media (prefers-reduced-motion:reduce){
     .view-host{scroll-behavior:auto}
     .view-host > section{animation:none!important}
+    .band-detail:not([hidden]){animation:none}
     .spinner{animation:none}
   }
 
@@ -394,6 +405,8 @@
   }
   @media (max-width:640px){
     .window{width:calc(100vw - 16px);margin-top:14px;height:calc(100vh - 130px);border-radius:10px}
+    .band{padding:6px 14px 5px}
+    .band-meters{gap:12px}
     .view-host{padding:16px 14px 24px}
     .banner-wrap{padding:0 14px}
     .windows{grid-template-columns:1fr}
@@ -798,7 +811,11 @@
     selectedModel: 'gpt-5.6-luna',
     selectedDay: TODAY_INDEX,
     settingsPane: 'connection',
-    settingsOpen: false
+    settingsOpen: false,
+    bandHover: null,
+    bandFocus: null,
+    bandPin: null,
+    bandPulse: false
   };
 
   /* ---------- Tiny helpers ---------- */
@@ -908,33 +925,177 @@
     $('sidebar').hidden = kind === 'tabs' || kind === 'segmented' || kind === 'scroll';
     $('chrome-slot').innerHTML = (kind === 'tabs' || kind === 'scroll') ? navMarkup(kind) : '';
     $('toolbar-slot').innerHTML = kind === 'segmented' ? navMarkup(kind) : '';
-    $('band-slot').innerHTML = kind === 'band' ? bandMarkup() : '';
+    if (kind === 'band') renderBand();
+    else $('band-slot').innerHTML = '';
     $('freshness').hidden = kind === 'band';
-    $('caption').innerHTML = CAPTIONS[kind] + '<span class="proto-note">Prototype for issue #14 · sample data · the Models view is identical across variants.</span>';
+    var note = kind === 'band'
+      ? 'Refresh (⌘R) to see the band fill; hover or focus a window for reset time; click to keep it. Prototype for issue #14 · sample data.'
+      : 'Prototype for issue #14 · sample data · the Models view is identical across variants.';
+    $('caption').innerHTML = CAPTIONS[kind] + '<span class="proto-note">' + note + '</span>';
     syncNav();
   }
 
-  function bandMarkup() {
+  function bandInfo() {
     var blocked = state.dataState === 'unauthorized' || state.dataState === 'forbidden';
     var dot = blocked ? 'red' : (state.dataState === 'stale' || state.dataState === 'throttled' ? 'amber' : (state.dataState === 'offline' || state.dataState === 'loading' ? 'grey' : ''));
-    var freshText = blocked ? 'Meter unavailable · History 2 min' :
+    var text = blocked ? 'Meter unavailable · History 2 min' :
       (state.dataState === 'loading' ? 'Checking…' :
       (state.dataState === 'empty' ? 'Meter 2 min · No history yet' :
       (state.dataState === 'stale' ? 'Meter 3 hr · History 3 hr' :
       (state.dataState === 'offline' ? 'Offline · 2:14 PM' :
       (state.dataState === 'throttled' ? 'Rate limited' : 'Meter 2 min · History 2 min')))));
-    var values = blocked ? ['—','—','—'] : ['34%','58%','68%'];
-    var pcts = blocked ? [0,0,0] : [34,58,68];
-    var labels = ['5 hr','Week','Month'];
+    return { blocked: blocked, dot: dot, text: text };
+  }
+
+  function bandAgeText() {
+    if (state.dataState === 'loading') return 'checking';
+    if (state.dataState === 'stale') return '3 hr old';
+    if (state.dataState === 'offline') return 'last 2:14 PM';
+    if (state.dataState === 'throttled') return 'rate limited';
+    return '2 min old';
+  }
+
+  function bandDetailText(i, info) {
+    var name = ['5 hr', 'Week', 'Month'][i];
+    if (info.blocked) {
+      return name + ' · ' + (i === 2 ? 'Live reading unavailable · Forecast paused · History 2 min' : 'Live reading unavailable · History 2 min');
+    }
+    var age = bandAgeText();
+    if (i === 0) return name + ' · Resets in 2 hr 14 min · ' + age;
+    if (i === 1) return name + ' · Resets Mon, Dec 7, 00:00 UTC · ' + age;
+    if (state.dataState === 'warmup') return name + ' · Resets Sun, Dec 13, 09:00 local · Forecast learning your pace (3 more days)';
+    return name + ' · Resets Sun, Dec 13, 09:00 local · 82–91% at reset (Medium) · ' + age;
+  }
+
+  function bandAria(i, info) {
+    var names = ['5-hour window', 'Weekly window', 'Monthly window'];
+    var pcts = [34, 58, 68];
+    var resets = ['resets in 2 hours 14 minutes', 'resets Monday, December 7 at 00:00 UTC', 'resets Sunday, December 13 at 9 AM local'];
+    if (info.blocked) return names[i] + ': live reading unavailable. History is still available.';
+    var text = names[i] + ': ' + pcts[i] + ' percent used; ' + resets[i] + '.';
+    if (i === 2) {
+      text += state.dataState === 'warmup'
+        ? ' Forecast is learning your pace; 3 more days of readings.'
+        : ' Forecast 82 to 91 percent at reset, medium confidence.';
+    }
+    if (state.dataState === 'stale') text += ' Last reading 3 hours ago.';
+    else if (state.dataState === 'offline') text += ' Last reading 2:14 PM.';
+    else if (state.dataState === 'loading') text += ' Checking now.';
+    return text;
+  }
+
+  function bandMarkup() {
+    var info = bandInfo();
+    var labels = ['5 hr', 'Week', 'Month'];
+    var pcts = info.blocked ? [0, 0, 0] : [34, 58, 68];
     var items = labels.map(function (l, i) {
-      return '<div class="band-item"><span class="band-label">' + l + '</span><span class="band-value tnum">' + values[i] + '</span>' + miniCells(pcts[i], blocked) + '</div>';
+      var value = info.blocked ? '—' : pcts[i] + '%';
+      return '<button class="band-item" type="button" data-band-index="' + i + '" aria-label="' + esc(bandAria(i, info)) + '">' +
+        '<span class="band-label">' + l + '</span><span class="band-value tnum">' + value + '</span>' + miniCells(pcts[i], info.blocked) +
+      '</button>';
+    }).join('');
+    var details = labels.map(function (_, i) {
+      var text = bandDetailText(i, info);
+      return '<span class="band-detail" data-band-detail="' + i + '" hidden title="' + esc(text) + '">' + esc(text) + '</span>';
     }).join('');
     var statusIcon = state.dataState === 'loading'
       ? '<span class="spinner"></span>'
-      : '<span class="dot ' + dot + '"></span>';
-    return '<div class="band" role="group" aria-label="Allowance windows">' + items +
-      '<span class="band-fresh">' + statusIcon + freshText + '</span>' +
+      : '<span class="dot ' + info.dot + '"></span>';
+    return '<div class="band" role="group" aria-label="Allowance windows">' +
+      '<div class="band-meters" id="band-meters">' + items + '<span class="band-sheen" aria-hidden="true"></span></div>' +
+      '<div class="band-readout" id="band-readout">' +
+        '<span class="band-status">' + statusIcon + '<span class="band-status-text">' + esc(info.text) + '</span></span>' +
+        details +
+      '</div>' +
     '</div>';
+  }
+
+  function renderBandReadout() {
+    var readout = $('band-readout');
+    if (!readout) return;
+    var active = state.bandPin !== null ? state.bandPin : (state.bandFocus !== null ? state.bandFocus : state.bandHover);
+    var status = readout.querySelector('.band-status');
+    var details = readout.querySelectorAll('[data-band-detail]');
+    var show = active !== null && active !== undefined;
+    readout.classList.toggle('has-detail', show);
+    status.hidden = false;
+    var statusText = status.querySelector('.band-status-text');
+    if (statusText) statusText.hidden = show;
+    details.forEach(function (d) {
+      d.hidden = !show || Number(d.getAttribute('data-band-detail')) !== active;
+    });
+  }
+
+  function renderBand() {
+    if (state.variant !== 'band') return;
+    var active = document.activeElement;
+    var activeItem = active && active.closest ? active.closest('.band-item') : null;
+    var focusIndex = activeItem ? Number(activeItem.getAttribute('data-band-index')) : null;
+    $('band-slot').innerHTML = bandMarkup();
+    renderBandReadout();
+    if (focusIndex !== null) {
+      var next = $('band-slot').querySelector('.band-item[data-band-index="' + focusIndex + '"]');
+      if (next) next.focus({ preventScroll: true });
+    }
+    if (state.bandPulse) {
+      state.bandPulse = false;
+      if (!reduceMotion && state.dataState !== 'unauthorized' && state.dataState !== 'forbidden') animateBand();
+    }
+  }
+
+  function playOnce(el, frames, options) {
+    var a = el.animate(frames, options);
+    a.onfinish = function () { a.cancel(); };
+    return a;
+  }
+
+  function animateBand() {
+    var meters = $('band-meters');
+    if (!meters) return;
+    var fills = meters.querySelectorAll('.band-cells i b');
+    fills.forEach(function (b, i) {
+      var windowIndex = Math.floor(i / 20);
+      var cellIndex = i % 20;
+      playOnce(b, [
+        { transform: 'scaleX(0)' },
+        { transform: 'scaleX(1.03)', offset: .78 },
+        { transform: 'scaleX(1)' }
+      ], {
+        duration: 520,
+        delay: windowIndex * 60 + cellIndex * 7,
+        easing: 'cubic-bezier(.2,.8,.2,1)',
+        fill: 'both'
+      });
+    });
+    var sheen = meters.querySelector('.band-sheen');
+    if (sheen) {
+      var width = meters.clientWidth;
+      playOnce(sheen, [
+        { transform: 'translateX(0)', opacity: 0 },
+        { opacity: .24, offset: .12 },
+        { opacity: .24, offset: .82 },
+        { transform: 'translateX(' + width + 'px)', opacity: 0 }
+      ], { duration: 680, delay: 80, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+    }
+    var dot = $('band-slot').querySelector('.band-status .dot');
+    if (dot) {
+      playOnce(dot, [
+        { transform: 'scale(1.6)', opacity: .35 },
+        { transform: 'scale(.94)', offset: .72 },
+        { transform: 'scale(1)', opacity: 1 }
+      ], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    var readout = $('band-readout');
+    if (readout) playOnce(readout, [{ opacity: .35 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+  }
+
+  function dismissBandDetail() {
+    state.bandPin = null;
+    state.bandHover = null;
+    state.bandFocus = null;
+    var active = document.activeElement;
+    if (active && active.closest && active.closest('.band-item')) active.blur();
+    renderBandReadout();
   }
 
   function miniCells(pct, blocked) {
@@ -970,6 +1131,9 @@
   function setVariant(v) {
     var wasScroll = state.variant === 'scroll';
     state.variant = v;
+    state.bandHover = null;
+    state.bandFocus = null;
+    state.bandPin = null;
     if (v === 'scroll' && !wasScroll) state.view = 'overview';
     document.querySelectorAll('[data-variant]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-variant') === v));
@@ -1399,7 +1563,7 @@
       if (old) old.remove();
       $('fresh-dot').hidden = false;
     }
-    if (state.variant === 'band') $('band-slot').innerHTML = bandMarkup();
+    if (state.variant === 'band') renderBand();
   }
 
   function applyState() {
@@ -1431,6 +1595,7 @@
         if (state.dataState !== 'loading') return;
         state.dataState = 'normal';
         $('state-select').value = 'normal';
+        state.bandPulse = true;
         applyState();
         announce('Updated just now.');
       }, 1400);
@@ -1597,6 +1762,73 @@
       }
     });
 
+    var bandSlot = $('band-slot');
+    bandSlot.addEventListener('mouseover', function (e) {
+      var item = e.target.closest('.band-item');
+      if (!item) return;
+      var index = Number(item.getAttribute('data-band-index'));
+      if (state.bandPin !== null && state.bandPin !== index) state.bandPin = null;
+      if (state.bandHover === index) return;
+      state.bandHover = index;
+      renderBandReadout();
+    });
+    bandSlot.addEventListener('mouseleave', function () {
+      if (state.bandHover === null) return;
+      state.bandHover = null;
+      renderBandReadout();
+    });
+    bandSlot.addEventListener('focusin', function (e) {
+      var item = e.target.closest('.band-item');
+      if (!item) return;
+      var index = Number(item.getAttribute('data-band-index'));
+      if (state.bandPin !== null && state.bandPin !== index) state.bandPin = null;
+      state.bandFocus = index;
+      renderBandReadout();
+    });
+    bandSlot.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#band-slot')) return;
+      state.bandFocus = null;
+      renderBandReadout();
+    });
+    bandSlot.addEventListener('click', function (e) {
+      var item = e.target.closest('.band-item');
+      if (!item) return;
+      var index = Number(item.getAttribute('data-band-index'));
+      if (state.bandPin === index) {
+        state.bandPin = null;
+        state.bandHover = null;
+        state.bandFocus = null;
+        if (document.activeElement === item) item.blur();
+      } else {
+        state.bandPin = index;
+      }
+      renderBandReadout();
+    });
+    bandSlot.addEventListener('keydown', function (e) {
+      var item = e.target.closest('.band-item');
+      if (!item) return;
+      var index = Number(item.getAttribute('data-band-index'));
+      var next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % 3;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index + 2) % 3;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = 2;
+      else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        dismissBandDetail();
+        return;
+      }
+      if (next !== null) {
+        e.preventDefault();
+        if (state.bandPin !== null && state.bandPin !== next) state.bandPin = null;
+        state.bandFocus = next;
+        var target = bandSlot.querySelector('.band-item[data-band-index="' + next + '"]');
+        if (target) target.focus();
+        renderBandReadout();
+      }
+    });
+
     $('refresh').addEventListener('click', refreshNow);
     $('open-settings').addEventListener('click', function () {
       if (state.settingsOpen) closeSettings(); else openSettings();
@@ -1616,6 +1848,7 @@
       var meta = e.metaKey || e.ctrlKey;
       if (meta && e.key === ',') { e.preventDefault(); if (state.settingsOpen) closeSettings(); else openSettings(); return; }
       if (e.key === 'Escape' && state.settingsOpen) { e.preventDefault(); closeSettings(); return; }
+      if (e.key === 'Escape' && state.bandPin !== null) { e.preventDefault(); dismissBandDetail(); return; }
       if (meta && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); refreshNow(); return; }
       if (meta && '1234'.indexOf(e.key) >= 0) {
         e.preventDefault();
@@ -1635,6 +1868,7 @@
       refreshTimer = null;
       state.dataState = 'normal';
       $('state-select').value = 'normal';
+      state.bandPulse = true;
       applyState();
       announce('Updated just now.');
     }, 900);
@@ -1647,6 +1881,7 @@
       state.query = '';
       $('model-search').value = '';
     }
+    state.bandPulse = true;
     applyState();
     announce('Updated just now.');
   }
