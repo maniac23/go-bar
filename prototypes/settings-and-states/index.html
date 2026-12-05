@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoBar — settings and application states prototype</title>
+<style>
+  :root{
+    --desk-blue:#33445f; --desk-deep:#131a26;
+    --page-bg:#E9E9EC;
+    --surface:rgba(250,250,250,.94);
+    --sidebar:rgba(242,242,244,.82);
+    --toolbar:rgba(250,250,250,.78);
+    --ink:#1D1D1F; --ink2:#6E6E73; --ink3:rgba(60,60,67,.42);
+    --sep:rgba(60,60,67,.13); --cell:rgba(60,60,67,.14); --inset:rgba(120,120,128,.10);
+    --hover:rgba(120,120,128,.10);
+    --accent:#0A84FF; --link:#0066CC; --fill:#0066CC; --warn:#FF9500; --ok:#34C759; --bad:#FF3B30;
+    --notice:rgba(255,149,0,.12); --noticeInk:#8A5300;
+    --danger:rgba(255,59,48,.10); --dangerInk:#B3261E;
+    --seg:rgba(120,120,128,.12); --segActive:#FFFFFF;
+    --selected:rgba(10,132,255,.14);
+    --toolbarBorder:rgba(0,0,0,.09);
+    --shadow:0 26px 64px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.07);
+    --shadowSmall:0 18px 44px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.10);
+    --menubar-bg:rgba(250,250,250,.62); --menubar-ink:rgba(0,0,0,.86); --menubar-muted:rgba(0,0,0,.62);
+    --menubar-border:rgba(0,0,0,.08); --menubar-hover:rgba(0,0,0,.08);
+    --bench-bg:#F7F7F8; --bench-sep:rgba(60,60,67,.14); --bench-muted:#6E6E73;
+    --caption-ink:#55555A;
+    --sweep:rgba(255,255,255,.92);
+  }
+  html[data-theme="dark"]{
+    --page-bg:#0F0F11;
+    --surface:rgba(38,38,40,.94);
+    --sidebar:rgba(30,30,32,.84);
+    --toolbar:rgba(32,32,34,.80);
+    --ink:#F5F5F7; --ink2:rgba(235,235,245,.62); --ink3:rgba(235,235,245,.38);
+    --sep:rgba(235,235,245,.14); --cell:rgba(235,235,245,.16); --inset:rgba(120,120,128,.22);
+    --hover:rgba(120,120,128,.20);
+    --accent:#0A84FF; --link:#4DA3FF; --fill:#0A6AD6; --warn:#FF9F0A; --ok:#30D158; --bad:#FF453A;
+    --notice:rgba(255,159,10,.16); --noticeInk:#FFB340;
+    --danger:rgba(255,69,58,.14); --dangerInk:#FF6961;
+    --seg:rgba(120,120,128,.22); --segActive:#3A3A3C;
+    --selected:rgba(10,132,255,.24);
+    --toolbarBorder:rgba(255,255,255,.12);
+    --shadow:0 26px 64px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.3);
+    --shadowSmall:0 18px 44px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.3);
+    --menubar-bg:rgba(24,24,26,.58); --menubar-ink:rgba(255,255,255,.88); --menubar-muted:rgba(255,255,255,.62);
+    --menubar-border:rgba(255,255,255,.10); --menubar-hover:rgba(255,255,255,.12);
+    --bench-bg:#1B1B1D; --bench-sep:rgba(235,235,245,.14); --bench-muted:rgba(235,235,245,.62);
+    --caption-ink:rgba(235,235,245,.66);
+    --sweep:rgba(255,255,255,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%;color-scheme:light}
+  html[data-theme="dark"]{color-scheme:dark}
+  body{
+    min-height:100vh;background:var(--page-bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:0 0 44px;
+  }
+  button,select,input{font:inherit;color:inherit}
+  button{background:none;border:0;cursor:pointer}
+  a{color:var(--link);text-underline-offset:2px}
+  ::selection{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .tnum{font-variant-numeric:tabular-nums}
+  .ico{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Prototype chrome */
+  .proto{position:sticky;top:0;z-index:60;width:100%;background:var(--toolbar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:.5px solid var(--toolbarBorder)}
+  .proto-inner{max-width:1188px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+  .toolgroup{display:flex;align-items:center;gap:6px}
+  .gl{font-size:11px;letter-spacing:.04em;text-transform:none;color:var(--ink2);font-weight:600}
+  .pills{display:flex;gap:2px;background:var(--seg);border-radius:999px;padding:3px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;min-height:24px;font-size:11px;color:var(--ink);border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .pill[aria-pressed="true"]{background:var(--fill);color:#fff}
+  .proto select{height:26px;font-size:11px;color:var(--ink);background:var(--seg);border:.5px solid var(--sep);border-radius:7px;padding:0 7px;max-width:290px}
+  .proto option{background:var(--surface);color:var(--ink)}
+
+  .page{max-width:1188px;margin:26px auto 0;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;padding:0 20px}
+  .stage-wrap{min-width:0}
+  .stage{
+    position:relative;width:100%;height:620px;border-radius:14px;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(120% 100% at 14% 8%,rgba(86,116,166,.58),transparent 62%),
+      radial-gradient(92% 78% at 86% 12%,rgba(201,139,78,.36),transparent 58%),
+      radial-gradient(120% 96% at 50% 112%,rgba(6,10,17,.94),transparent 68%),
+      linear-gradient(150deg,var(--desk-blue) 0%,#233047 44%,var(--desk-deep) 100%);
+    box-shadow:0 26px 70px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.14);
+  }
+  .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 112%,rgba(0,0,0,.42),transparent 66%)}
+
+  /* Simulated menu bar */
+  .menubar{position:absolute;inset:0 0 auto;height:26px;z-index:8;display:flex;align-items:center;padding:0 10px;background:var(--menubar-bg);color:var(--menubar-ink);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-bottom:.5px solid var(--menubar-border);font-size:12.5px;letter-spacing:-.005em;user-select:none}
+  .mb-left{display:flex;align-items:center;gap:16px;min-width:0}
+  .mb-app{font-weight:600;white-space:nowrap}
+  .mb-menu{display:flex;align-items:center;gap:14px;color:var(--menubar-muted)}
+  .mb-menu span{white-space:nowrap}
+  .mb-right{margin-left:auto;display:flex;align-items:center;gap:13px}
+  .mb-clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mb-icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.9}
+  .statusitem{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:20px;padding:0;border-radius:4px;color:inherit}
+  .statusitem:hover{background:var(--menubar-hover)}
+  .statusitem[aria-expanded="true"]{background:var(--menubar-hover)}
+  .status-glyph{width:16px;height:16px;display:block}
+  .warn-dot{position:absolute;top:1px;right:1px;width:4px;height:4px;border-radius:50%;background:var(--warn);opacity:0;transition:opacity .18s ease;pointer-events:none}
+  .warn-dot.show{opacity:1}
+  .warn-dot.red{background:var(--bad)}.warn-dot.amber{background:var(--warn)}.warn-dot.grey{background:var(--ink3)}
+
+  /* Surface host */
+  .surface-host{position:absolute;inset:26px 0 0;display:flex;align-items:flex-start;justify-content:center;padding:26px 20px;overflow:auto}
+  .surface-host[data-surface="popover"]{justify-content:flex-end;align-items:flex-start;padding:8px 10px 0}
+  .surface-host > *{animation:surfaceIn .18s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes surfaceIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.surface-host > *{animation:none!important}}
+
+  /* Shared dots, buttons, chips */
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .dot.amber{background:var(--warn)}.dot.grey{background:var(--ink3)}.dot.red{background:var(--bad)}
+  .dot.big{width:8px;height:8px}
+  .spinner{width:11px;height:11px;border:1.5px solid var(--sep);border-top-color:var(--ink2);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+  .spinner.small{width:9px;height:9px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:26px;padding:4px 10px;border-radius:7px;border:.5px solid var(--sep);background:var(--surface);font-size:11px;font-weight:500;white-space:nowrap;flex:none}
+  .btn:hover{background:var(--hover)}
+  .btn.primary{background:var(--fill);border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.primary .spinner{border-color:rgba(255,255,255,.4);border-top-color:#fff}
+  .btn.quiet{border-color:transparent;background:transparent;color:var(--ink2);padding-left:7px;padding-right:7px}
+  .btn.quiet:hover{background:var(--hover);color:var(--ink)}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .btn.danger-text{color:var(--dangerInk);border-color:transparent;background:transparent;padding-left:0;padding-right:0}
+  .btn.danger-text:hover{text-decoration:underline;background:transparent}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink2);background:var(--inset);border-radius:999px;padding:3px 8px;white-space:nowrap;flex:none}
+
+  /* Settings window */
+  .settings-window{position:relative;width:min(560px,100%);display:flex;flex-direction:column;background:var(--surface);-webkit-backdrop-filter:blur(34px) saturate(150%);backdrop-filter:blur(34px) saturate(150%);border:.5px solid var(--sep);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+  .settings-titlebar{height:52px;flex:none;display:flex;align-items:center;padding:0 14px;border-bottom:.5px solid var(--sep);position:relative;background:var(--toolbar)}
+  .lights{display:flex;gap:8px;flex:none;width:62px}
+  .light{width:12px;height:12px;border-radius:50%;display:block}
+  .light.r{background:#FF5F57}.light.y{background:#FEBC2E}.light.g{background:#28C840}
+  .settings-title{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+  .settings-tabs{position:absolute;left:50%;top:11px;transform:translateX(-50%);display:flex;gap:2px;background:var(--seg);border-radius:7px;padding:2px}
+  .stab{height:26px;padding:0 12px;border-radius:5px;font-size:11px;color:var(--ink2);border:.5px solid transparent;white-space:nowrap}
+  .stab:hover{color:var(--ink)}
+  .stab[aria-current="page"]{background:var(--segActive);color:var(--ink);border-color:var(--sep)}
+  .settings-content{flex:0 0 auto;min-height:0;overflow:visible;padding:20px 24px 22px;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:var(--ink3) transparent}
+  .pane-head h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .pane-head p{margin-top:3px;font-size:11px;line-height:1.45;color:var(--ink2);max-width:62ch}
+  .pane-note{margin-top:10px;font-size:11px;line-height:1.5;color:var(--ink2);max-width:62ch}
+  .group-label{margin-top:18px;font-size:11px;font-weight:600;color:var(--ink2)}
+  .form-group{margin-top:14px;background:var(--inset);border:.5px solid var(--sep);border-radius:8px;overflow:hidden}
+  .status-row{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;min-width:0}
+  .status-row > .dot,.status-row > .spinner{margin-top:5px}
+  .status-row > .btn{align-self:center}
+  .status-main{flex:1;min-width:0}
+  .status-name{font-size:13px;font-weight:600;letter-spacing:-.005em}
+  .status-meta{font-size:11px;line-height:1.4;color:var(--ink2);margin-top:2px}
+  .status-row .btn{margin-left:auto}
+  .inline-note{padding:9px 13px;border-top:.5px solid var(--sep);font-size:11px;line-height:1.45}
+  .inline-note.danger{color:var(--dangerInk);background:var(--danger)}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 13px;border-top:.5px solid var(--sep)}
+  .setting-row:first-child{border-top:0}
+  .setting-name{font-size:12px;font-weight:500}
+  .setting-note{font-size:11px;line-height:1.4;color:var(--ink2);margin-top:2px}
+  .setting-value{font-size:11px;color:var(--ink2);text-align:right;white-space:nowrap}
+  .setting-value.warn{color:var(--noticeInk)}
+  .row-end{display:flex;align-items:center;gap:9px;flex:none}
+  .link-row{display:flex;align-items:center;gap:8px;padding:11px 13px;font-size:11px;line-height:1.4}
+  .link-row .ico{width:13px;height:13px;color:var(--ink2)}
+  .link-row a{display:inline-flex;align-items:center;gap:4px;color:var(--link);text-decoration:underline;text-underline-offset:2px}
+  .key-entry{padding:12px 13px}
+  .field-label{display:block;font-size:11px;font-weight:600;color:var(--ink2)}
+  .field-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .secure{flex:1;min-width:0;height:28px;border:.5px solid var(--sep);border-radius:7px;background:var(--surface);padding:0 9px;font-size:12px;caret-color:var(--accent)}
+  .secure::placeholder{color:var(--ink2);opacity:1}
+  .secure:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .secure[disabled]{opacity:.7}
+  .field-help,.field-error{margin-top:6px;font-size:11px;line-height:1.45}
+  .field-help{color:var(--ink2)}
+  .field-error{color:var(--dangerInk)}
+  .destructive{margin-top:16px;padding-top:16px;border-top:.5px solid var(--sep);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .destructive-note{font-size:11px;line-height:1.45;color:var(--ink2)}
+
+  /* Segmented appearance control */
+  .segmented{display:flex;background:var(--seg);border-radius:7px;padding:2px;gap:2px;flex:none}
+  .segmented button{height:24px;padding:0 9px;border-radius:5px;font-size:11px;color:var(--ink);border:.5px solid transparent;white-space:nowrap}
+  .segmented button[aria-pressed="true"]{background:var(--segActive);border-color:var(--sep)}
+
+  /* Settings alert + toast */
+  .sheet-backdrop{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.14)}
+  .alert-sheet{position:absolute;z-index:6;left:50%;top:62px;transform:translateX(-50%);width:min(320px,calc(100% - 32px));padding:16px;background:var(--surface);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);border:.5px solid var(--sep);border-radius:12px;box-shadow:var(--shadowSmall);animation:sheetIn .16s ease-out}
+  @keyframes sheetIn{from{opacity:0;transform:translate(-50%,-4px)}to{opacity:1;transform:translate(-50%,0)}}
+  @media (prefers-reduced-motion:reduce){.alert-sheet{animation:none}}
+  .alert-sheet h3{font-size:13px;font-weight:600;letter-spacing:-.005em}
+  .alert-sheet p{margin-top:5px;font-size:11px;line-height:1.45;color:var(--ink2)}
+  .alert-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:14px}
+  .toast{position:absolute;z-index:7;right:14px;top:62px;background:var(--ink);color:var(--surface);font-size:11px;line-height:1.2;padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none;animation:toastInTop .16s ease-out}
+  @keyframes toastInTop{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.toast{animation:none}}
+
+  /* Popover */
+  .popover{width:min(360px,100%);outline:none}
+  .panel{width:100%;background:var(--surface);-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);border:.5px solid var(--sep);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.06);padding:14px 16px 10px;display:flex;flex-direction:column;color:var(--ink);overflow:hidden}
+  .panel-main{display:flex;flex-direction:column;flex:1;min-height:0}
+  .panel header{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;flex:none;gap:8px}
+  .wordmark{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .syncwrap{display:flex;align-items:center;gap:4px}
+  .sync{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2)}
+  .icobtn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;border-radius:5px;color:var(--ink2);flex:none}
+  .icobtn:hover{background:var(--inset);color:var(--ink)}
+  .icobtn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .row{padding:9px 0 8px;border-bottom:.5px solid var(--sep)}
+  .row:last-of-type{border-bottom:0}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--ink2);gap:8px}
+  .meta .name{font-weight:500}
+  .meta .reset{font-variant-numeric:tabular-nums}
+  .meta .reset.warn{color:var(--noticeInk)}
+  .meta .reset.bad{color:var(--dangerInk)}
+  .value{display:flex;justify-content:space-between;align-items:baseline;margin-top:1px}
+  .pct{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .pct span{font-size:12px;font-weight:400;color:var(--ink2);margin-left:1px}
+  .pct.bad{color:var(--bad)}
+  .pct.bad span{color:var(--dangerInk)}
+  .track{position:relative;margin-top:7px;height:4px}
+  .cells{display:flex;gap:2px;height:4px}
+  .cells i{flex:1;background:var(--cell);border-radius:1px}
+  .cells i.on{background:var(--accent)}
+  .cells i.near{background:var(--warn)}
+  .cells i.over{background:var(--bad)}
+  .cells i.range{background:color-mix(in srgb,var(--warn) 20%,transparent);box-shadow:inset 0 0 0 1px var(--warn)}
+  .row.dim .cells{opacity:.55}
+  .row.dim .meta,.row.dim .value{opacity:.72}
+  .proj{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;font-size:11px;color:var(--ink2)}
+  .proj b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .proj.bad,.proj.bad b{color:var(--dangerInk)}
+  .conf{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--ink2);padding:8px 0;margin:-8px 0;text-align:right}
+  .conf:hover{color:var(--ink)}
+  .conf svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;flex:none}
+  .scale{margin-top:10px;font-size:11px;color:var(--ink2)}
+  .help{margin-top:9px;padding:8px 9px;background:var(--inset);border-radius:7px;font-size:11px;line-height:1.45;color:var(--ink)}
+  .help ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+  .help b{font-weight:600;color:var(--ink)}
+  .help[hidden]{display:none!important}
+  .notice{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--notice);color:var(--noticeInk);border-radius:7px;padding:6px 9px;font-size:11px;margin-bottom:2px}
+  .notice button{font:inherit;font-weight:600;color:inherit;padding:8px 2px;margin:-8px -2px;flex:none}
+  .notice.bad{background:var(--danger);color:var(--dangerInk)}
+  .notice.grey{background:var(--inset);color:var(--ink2)}
+  .subnote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:11px;color:var(--ink2)}
+  .subnote button{font:inherit;font-weight:600;color:var(--link);padding:7px 0;margin:-7px 0}
+  .panel footer{margin-top:auto;border-top:.5px solid var(--sep);padding-top:9px;display:flex;justify-content:space-between;align-items:center;flex:none}
+  .open{font-size:12px;font-weight:500;color:var(--link);padding:7px 0;margin:-5px 0}
+  .gear{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;border-radius:5px;color:var(--ink2)}
+  .gear:hover{background:var(--inset);color:var(--ink)}
+  .gear svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .gear.right{margin-left:auto}
+  .center{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 14px 18px}
+  .glyph{display:flex;align-items:center;justify-content:center;margin-bottom:10px;color:var(--ink2)}
+  .glyph svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+  .center h1{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-bottom:5px}
+  .center p{font-size:11.5px;line-height:1.45;color:var(--ink2);max-width:250px}
+  .primary{margin-top:14px;font:inherit;font-size:12px;font-weight:500;color:#fff;background:var(--fill);border:0;border-radius:7px;padding:6px 14px}
+  .primary:hover{filter:brightness(1.08)}
+  .skel{background:var(--cell);border-radius:4px;opacity:.55;animation:pulse 1.6s ease-in-out infinite}
+  .skel-row{padding:11px 0;border-bottom:.5px solid var(--sep)}
+  .skel-row:last-child{border-bottom:0}
+  .skel-row .l1{width:76px;height:9px}
+  .skel-row .l2{width:104px;height:24px;margin-top:6px}
+  .skel-row .l3{width:100%;height:4px;margin-top:8px;border-radius:2px}
+  .skel-row .l4{width:138px;height:9px;margin-top:9px}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:.7}}
+  @media (prefers-reduced-motion:reduce){.skel,.spinner{animation:none}}
+
+  /* Dashboard */
+  .dash-window{width:min(820px,100%);height:540px;display:flex;flex-direction:column;background:var(--surface);-webkit-backdrop-filter:blur(34px) saturate(150%);backdrop-filter:blur(34px) saturate(150%);border:.5px solid var(--sep);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+  .dash-titlebar{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:.5px solid var(--sep);background:var(--toolbar)}
+  .win-title{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+  .win-tools{margin-left:auto;display:flex;align-items:center;gap:4px;flex:none}
+  .freshness{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);white-space:nowrap;margin-right:4px}
+  .icon-btn{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:var(--ink2)}
+  .icon-btn:hover{background:var(--hover);color:var(--ink)}
+  .dash-body{display:flex;flex:1;min-height:0}
+  .dash-side{width:160px;flex:none;background:var(--sidebar);border-right:.5px solid var(--sep);padding:9px 7px 8px;display:flex;flex-direction:column;min-height:0}
+  .side-item{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:6px;font-size:12px;color:var(--ink);width:100%;text-align:left;white-space:nowrap}
+  .side-item .ico{color:var(--ink2);width:14px;height:14px}
+  .side-item:hover{background:var(--hover)}
+  .side-item[aria-current="page"]{background:var(--accent);color:#fff}
+  .side-item[aria-current="page"] .ico{color:#fff}
+  .side-note{margin:10px 8px 0;font-size:11px;line-height:1.4;color:var(--ink2)}
+  .side-foot{margin-top:auto;border-top:.5px solid var(--sep);padding:9px 8px 2px;font-size:11px;line-height:1.4;color:var(--ink2)}
+  .side-foot b{display:block;color:var(--ink);font-weight:500}
+  .dash-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+  .dash-band{flex:none;padding:8px 18px 7px;border-bottom:.5px solid var(--sep);background:var(--inset)}
+  .band-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .band-item{display:grid;grid-template-columns:auto auto minmax(52px,1fr);align-items:center;gap:7px;min-width:0}
+  .band-label{font-size:11px;color:var(--ink2);white-space:nowrap}
+  .band-value{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .band-value.warn{color:var(--noticeInk)}
+  .band-value.bad{color:var(--bad)}
+  .band-cells{display:flex;gap:1px;min-width:52px}
+  .band-cells i{flex:1;height:4px;background:var(--cell);border-radius:1px}
+  .band-cells i.on{background:var(--accent)}
+  .band-cells i.near{background:var(--warn)}
+  .band-cells i.over{background:var(--bad)}
+  .band-cells i.range{background:color-mix(in srgb,var(--warn) 20%,transparent);box-shadow:inset 0 0 0 1px var(--warn)}
+  .band-skel{display:flex;gap:1px;min-width:52px}
+  .band-skel i{flex:1;height:4px;background:var(--cell);border-radius:1px;animation:pulse 1.6s ease-in-out infinite}
+  .band-status{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--ink2);min-height:13px}
+  .banner-wrap{flex:none;padding:10px 18px 0}
+  .banner{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-radius:7px;font-size:11px;line-height:1.45}
+  .banner.amber{background:var(--notice);color:var(--noticeInk)}
+  .banner.red{background:var(--danger);color:var(--dangerInk)}
+  .banner.grey{background:var(--inset);color:var(--ink2)}
+  .banner .ico{margin-top:1px;width:13px;height:13px}
+  .banner-text{min-width:0;flex:1}
+  .banner-actions{display:flex;align-items:center;gap:10px;flex:none;flex-wrap:wrap}
+  .banner-actions button,.banner-actions a{display:inline-flex;align-items:center;min-height:24px;font-size:11px;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+  .context-note{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 18px 0;font-size:11px;color:var(--ink2)}
+  .context-note button{font:inherit;font-weight:600;color:var(--link);padding:6px 0;margin:-6px 0}
+  .dash-content{flex:1;min-height:0;overflow:auto;padding:16px 20px 22px;scrollbar-width:thin;scrollbar-color:var(--ink3) transparent}
+  .dash-view-head h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .dash-view-head p{margin-top:2px;font-size:11px;line-height:1.45;color:var(--ink2);max-width:62ch}
+  .dash-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-top:14px;padding-top:13px;border-top:.5px solid var(--sep)}
+  .dash-block{min-width:0}
+  .block-label{font-size:11px;font-weight:600;color:var(--ink2)}
+  .forecast-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:3px}
+  .forecast-value{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .forecast-value.paused{font-size:20px;color:var(--ink2);letter-spacing:-.01em}
+  .block-note{margin-top:5px;font-size:11px;line-height:1.45;color:var(--ink2)}
+  .history-list{margin-top:4px}
+  .history-list div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:.5px solid var(--sep);font-size:11px;color:var(--ink2)}
+  .history-list div:last-child{border-bottom:0}
+  .history-list b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+  .history-list .missing{color:var(--ink3)}
+  .state-block{margin-top:12px;padding:13px 14px;background:var(--inset);border-radius:7px;max-width:64ch}
+  .state-block h3{font-size:13px;font-weight:600;letter-spacing:-.005em}
+  .state-block p{margin-top:4px;font-size:11px;line-height:1.5;color:var(--ink2)}
+  .state-block + .state-block{margin-top:9px}
+  .warm-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .dash-prompt{display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 16px 24px;margin:0 auto}
+  .dash-prompt .glyph{margin-bottom:11px}
+  .dash-prompt .glyph svg{width:32px;height:32px}
+  .dash-prompt h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .dash-prompt p{margin-top:5px;font-size:11.5px;line-height:1.45;color:var(--ink2);max-width:320px}
+  .dash-prompt .primary{margin-top:14px}
+  .dash-skel-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:14px;padding-top:13px;border-top:.5px solid var(--sep)}
+  .dash-skel-grid .skel{animation:pulse 1.6s ease-in-out infinite}
+  .dash-skel-grid .l1{width:96px;height:9px}
+  .dash-skel-grid .l2{width:148px;height:26px;margin-top:8px}
+  .dash-skel-grid .l3{width:100%;height:4px;margin-top:10px}
+  .dash-skel-grid .l4{width:180px;height:9px;margin-top:9px}
+  .dash-section{margin-top:14px;padding-top:13px;border-top:.5px solid var(--sep)}
+  .dash-section .block-label{margin-bottom:4px}
+  .stage-toast{position:absolute;z-index:70;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--surface);font-size:11px;padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none;animation:toastIn .16s ease-out}
+  @media (prefers-reduced-motion:reduce){.stage-toast{animation:none}}
+
+  /* Status item menu */
+  .status-menu{position:absolute;z-index:80;top:30px;right:44px;width:196px;padding:5px;background:var(--surface);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);border:.5px solid var(--sep);border-radius:8px;box-shadow:var(--shadowSmall);animation:menuIn .14s ease-out}
+  @keyframes menuIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.status-menu{animation:none}}
+  .status-menu button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;height:28px;padding:0 8px;border-radius:5px;font-size:12px;text-align:left;white-space:nowrap}
+  .status-menu button:hover,.status-menu button:focus-visible{background:var(--accent);color:#fff;outline:none}
+  .status-menu kbd{font:inherit;font-size:11px;color:var(--ink2)}
+  .status-menu button:hover kbd,.status-menu button:focus-visible kbd{color:rgba(255,255,255,.8)}
+  .menu-sep{height:.5px;background:var(--sep);margin:4px 6px}
+
+  /* Caption + bench */
+  .stage-caption{width:100%;margin-top:10px;font-size:11px;line-height:1.5;color:var(--caption-ink);text-align:center;max-width:76ch;margin-left:auto;margin-right:auto}
+  .stage-caption b{color:var(--ink);font-weight:600}
+  .stage-caption .proto-note{display:block;margin-top:2px;color:var(--caption-ink)}
+  .bench{background:var(--bench-bg);border:.5px solid var(--bench-sep);border-radius:12px;padding:14px;color:var(--ink)}
+  .bench-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .bench-title{font-size:11px;font-weight:600;letter-spacing:.01em}
+  .bench-note{font-size:11px;color:var(--bench-muted);white-space:nowrap}
+  .bench-sub{margin-top:5px;font-size:11px;line-height:1.5;color:var(--bench-muted)}
+  .checklist{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .checklist li{font-size:11px;line-height:1.45;color:var(--bench-muted);padding-left:13px;position:relative}
+  .checklist li::before{content:"";position:absolute;left:0;top:5px;width:5px;height:5px;border-radius:50%;background:var(--ink3)}
+  .checklist b{color:var(--ink);font-weight:600}
+  .bench-sep{height:.5px;background:var(--bench-sep);margin:14px 0}
+  .bench-foot{margin-top:12px;font-size:11px;line-height:1.45;color:var(--bench-muted)}
+  .bench-foot b{color:var(--ink);font-weight:600}
+
+  @media (max-width:1060px){
+    .page{grid-template-columns:1fr;max-width:900px}
+    .bench{max-width:none}
+  }
+  @media (max-width:720px){
+    .proto-inner{justify-content:flex-start;padding:7px 12px}
+    .page{padding:0 10px;margin-top:14px}
+    .stage{height:min(620px,calc(100vh - 150px));min-height:520px;border-radius:11px}
+    .surface-host{padding:16px 10px}
+    .settings-window{min-height:0;height:calc(100% - 2px)}
+    .settings-title{display:none}
+    .settings-tabs{position:static;transform:none;margin-left:auto}
+    .stab{padding:0 7px}
+    .settings-content{padding:16px 14px 18px}
+    .dash-window{height:calc(100% - 2px)}
+    .dash-side{width:52px;padding:9px 5px}
+    .side-item{justify-content:center;padding:0}
+    .side-item span{display:none}
+    .side-note,.side-foot{display:none}
+    .dash-band{padding:7px 12px}
+    .band-meters{gap:9px}
+    .band-item{grid-template-columns:auto auto;row-gap:3px}
+    .band-cells,.band-skel{grid-column:1 / -1}
+    .banner-wrap,.context-note{padding-left:12px;padding-right:12px}
+    .dash-content{padding:14px 12px 20px}
+    .dash-grid{grid-template-columns:1fr;gap:14px}
+    .stage-caption{text-align:left}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 4l4 4M14 6l2 2"/></symbol>
+  <symbol id="i-key-off" viewBox="0 0 24 24"><circle cx="9" cy="15" r="4"/><path d="m12 12 7-7M4 4l16 16"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8Z"/><path d="M8 6.1v3.4M8 11.5v.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v3.5M8 5.2v.1"/></symbol>
+  <symbol id="i-external" viewBox="0 0 16 16"><path d="M9.4 2.8h3.8v3.8M13.2 2.8 7.4 8.6"/><path d="M11.4 9.6v3.2H3.2V4.6h3.2"/></symbol>
+  <symbol id="i-overview" viewBox="0 0 16 16"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx=".9"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx=".9"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx=".9"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx=".9"/></symbol>
+  <symbol id="i-history" viewBox="0 0 16 16"><path d="M2.2 13.4h11.6"/><path d="M3.6 13V8.2M6.8 13V5.4M10 13V9.4M13.2 13V4.2"/></symbol>
+  <symbol id="i-models" viewBox="0 0 16 16"><path d="M8 2.1 14 5 8 7.9 2 5Z"/><path d="M2 8.1l6 2.9 6-2.9"/><path d="M2 11.1l6 2.9 6-2.9"/></symbol>
+  <symbol id="i-forecast" viewBox="0 0 16 16"><path d="M2.2 12.4 5.6 8l2.9 2.1 5-6.2"/><path d="M10.9 3.9h2.6v2.6"/><circle cx="2.2" cy="12.4" r=".7"/></symbol>
+  <symbol id="i-console" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.6"/><path d="m5 6.4 2 1.6-2 1.6M8.6 10h2.4"/></symbol>
+</svg>
+
+<div class="proto">
+  <div class="proto-inner">
+    <div class="toolgroup">
+      <span class="gl">Surface</span>
+      <div class="pills" role="group" aria-label="Prototype surface">
+        <button class="pill" type="button" data-action="surface" data-surface="settings" aria-pressed="true">Settings</button>
+        <button class="pill" type="button" data-action="surface" data-surface="popover" aria-pressed="false">Popover</button>
+        <button class="pill" type="button" data-action="surface" data-surface="dashboard" aria-pressed="false">Dashboard</button>
+      </div>
+    </div>
+    <div class="toolgroup">
+      <label class="gl" for="stateSelect">State</label>
+      <select id="stateSelect" aria-label="Prototype state"></select>
+    </div>
+    <div class="toolgroup">
+      <span class="gl">Theme</span>
+      <div class="pills" role="group" aria-label="Preview theme">
+        <button class="pill" type="button" data-action="theme" data-theme="light" aria-pressed="true">Light</button>
+        <button class="pill" type="button" data-action="theme" data-theme="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="page">
+  <div class="stage-wrap">
+    <div class="stage" id="stage" data-surface="settings">
+      <div class="menubar">
+        <div class="mb-left">
+          <span class="mb-app">GoBar</span>
+          <nav class="mb-menu" aria-label="Application menu"><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></nav>
+        </div>
+        <div class="mb-right">
+          <button class="statusitem" id="statusItem" type="button" aria-haspopup="dialog" aria-expanded="true" aria-label="GoBar allowance">
+            <svg class="status-glyph" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2.5" y="9" width="2.4" height="4.5" rx=".7" fill="currentColor"/>
+              <rect x="6.8" y="6.5" width="2.4" height="7" rx=".7" fill="currentColor"/>
+              <rect x="11.1" y="3.5" width="2.4" height="10" rx=".7" fill="currentColor"/>
+            </svg>
+            <span class="warn-dot" id="warnDot" aria-hidden="true"></span>
+          </button>
+          <svg class="mb-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.4 11.4a8 8 0 0 1 11.2 0"/><path d="M4.8 8.9a4.7 4.7 0 0 1 6.4 0"/><circle cx="8" cy="5.8" r="1" fill="currentColor" stroke="none"/></svg>
+          <svg class="mb-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="5" width="11" height="6" rx="1.6"/><path d="M13.6 7v2"/><rect x="3" y="6.5" width="6" height="3" rx=".5" fill="currentColor" stroke="none"/></svg>
+          <span class="mb-clock">Sat 4:32 PM</span>
+        </div>
+      </div>
+
+      <div class="surface-host" id="surfaceHost" data-surface="settings"></div>
+
+      <div class="status-menu" id="statusMenu" role="menu" aria-label="GoBar menu" hidden>
+        <button type="button" role="menuitem" data-action="menu-dashboard">Open Dashboard</button>
+        <button type="button" role="menuitem" data-action="menu-settings">Settings… <kbd>⌘,</kbd></button>
+        <div class="menu-sep" role="separator"></div>
+        <button type="button" role="menuitem" data-action="menu-quit">Quit GoBar <kbd>⌘Q</kbd></button>
+      </div>
+      <div class="stage-toast" id="stageToast" hidden role="status"></div>
+    </div>
+    <p class="stage-caption" id="caption"></p>
+    <div class="sr" id="live" aria-live="polite"></div>
+  </div>
+
+  <aside class="bench" aria-label="Prototype notes">
+    <div class="bench-head"><span class="bench-title">Native pass</span><span class="bench-note">SwiftUI</span></div>
+    <p class="bench-sub">HTML can show the states. These behaviours need the native harness in <b>native/</b>.</p>
+    <ul class="checklist">
+      <li><b>Settings scene.</b> ⌘, opens one window; toolbar tabs keep their pane.</li>
+      <li><b>SecureField.</b> Return submits, Escape cancels, the key is never shown after saving.</li>
+      <li><b>Destructive alert.</b> Cancel is the default. Confirming removes the key and all history.</li>
+      <li><b>Appearance.</b> System, Light, and Dark apply to the window; the status item follows the system.</li>
+      <li><b>Window behaviour.</b> The popover closes on Escape or click-outside; the dashboard activates as a regular window.</li>
+    </ul>
+    <div class="bench-sep"></div>
+    <div class="bench-head"><span class="bench-title">Prototype limits</span><span class="bench-note">Throwaway</span></div>
+    <p class="bench-sub">No networking, Keychain, or SwiftData. State lives in memory and resets on reload. A key containing “bad” returns 401; “forbidden” returns 403; anything else connects.</p>
+    <p class="bench-sub" style="margin-top:8px">The top bar is a gallery control. The Settings appearance picker is the app setting. The gear opens the last-used pane; errors deep-link to Connection.</p>
+    <p class="bench-foot"><b>Sample data</b> · Sat, Dec 5, 2026 · 2:14 PM · nothing is fetched or stored.</p>
+  </aside>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+  }); };
+  var ico = function (id, cls) { return '<svg class="ico ' + (cls || '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; };
+  var dot = function (tone, extra) { return tone ? '<span class="dot ' + tone + (extra ? ' ' + extra : '') + '"></span>' : ''; };
+  var statusDot = function (tone) { return tone ? '<span class="dot ' + tone + '"></span>' : ''; };
+
+  var WINDOWS = [
+    { key:'five',  label:'5-hour',  reset:'resets 7:00 PM' },
+    { key:'week',  label:'Weekly',  reset:'resets Mon 9:00 AM' },
+    { key:'month', label:'Monthly', reset:'resets Jan 1' }
+  ];
+
+  var POPOVER = {
+    'no-key': {
+      label:'No key', dot:'', headerText:'No key',
+      note:'With no key, the popover asks for a connection instead of showing empty percentages.',
+      center:'no-key'
+    },
+    'checking': {
+      label:'Checking', dot:'', headerText:'Checking…', spinner:true,
+      note:'Before the first reading, the panel uses skeletons. The window stays usable.',
+      body:'skeleton'
+    },
+    'still-checking': {
+      label:'Still checking', dot:'', headerText:'Still checking…', spinner:true,
+      note:'After 10 seconds, name the wait and offer Try Again instead of an endless spinner.',
+      body:'still'
+    },
+    'normal': {
+      label:'Fresh', dot:'', headerText:'2:14 PM',
+      note:'Fresh meter, normal history, and a monthly projection with a range and confidence.',
+      values:{ five:42, week:68, month:54 }, forecast:{ lo:71, hi:86, conf:'Medium' }
+    },
+    'near-limit': {
+      label:'Near limit', dot:'amber', headerText:'2:14 PM',
+      note:'Monthly 85–99% turns the cells and the word amber. This is attention, not failure.',
+      values:{ five:42, week:68, month:91 }, forecast:{ lo:96, hi:100, conf:'Low' }
+    },
+    'limit': {
+      label:'At the limit', dot:'red', headerText:'At the limit',
+      note:'A spent window is red and says At the limit. The monthly projection stops until the reset.',
+      values:{ five:64, week:82, month:100 }, forecast:null
+    },
+    'stale': {
+      label:'Stale', dot:'amber', headerText:'2:14 PM',
+      note:'The last reading stays visible, dated. Amber says it may have changed, not that GoBar broke.',
+      values:{ five:42, week:68, month:54 }, forecast:{ lo:71, hi:86, conf:'Low' },
+      notice:{ tone:'amber', text:'Last reading 2:14 PM. GoBar couldn’t refresh.', action:'Refresh' }
+    },
+    'offline': {
+      label:'Offline', dot:'grey', headerText:'Offline',
+      note:'Offline is grey and keeps the last reading. History and models stay readable.',
+      values:{ five:42, week:68, month:54 }, forecast:{ lo:71, hi:86, conf:'Low' },
+      notice:{ tone:'grey', text:'You’re offline. Showing the last reading from 2:14 PM.', action:'Try Again' }, dim:true
+    },
+    'rejected': {
+      label:'Key rejected (401)', dot:'red', headerText:'Key rejected',
+      note:'401 removes percentages from the popover. The only path is Settings.',
+      center:'rejected'
+    },
+    'forbidden': {
+      label:'Can’t read usage (403)', dot:'amber', headerText:'No usage access',
+      note:'403 is amber: the key works, but it can’t read Go usage. Open the Console.',
+      center:'forbidden'
+    },
+    'export429': {
+      label:'History paused (429)', dot:'', headerText:'2:14 PM',
+      note:'A history export 429 delays history only. The meter stays fresh and the status item has no dot.',
+      values:{ five:42, week:68, month:54 }, forecast:{ lo:71, hi:86, conf:'Medium' },
+      subnote:'History paused · retry 40 s'
+    },
+    'warmup': {
+      label:'Forecast warm-up', dot:'', headerText:'2:14 PM',
+      note:'Allowance works; the projection waits for 12 hours and three increases.',
+      values:{ five:42, week:68, month:54 }, forecast:null, warm:true
+    },
+    'empty': {
+      label:'No history', dot:'', headerText:'2:14 PM',
+      note:'The meter is fresh but no history has accumulated. The forecast waits.',
+      values:{ five:42, week:68, month:54 }, forecast:null, empty:true
+    }
+  };
+
+  var SETTINGS = {
+    'not-connected': {
+      label:'Not connected', dot:'', connection:'none', hasKey:false, tab:'connection',
+      note:'No key. The popover and dashboard ask to connect; the status item has no dot.'
+    },
+    'add-key': {
+      label:'Add key open', dot:'', connection:'none', hasKey:false, tab:'connection', addKey:true,
+      note:'The SecureField is open. Return submits; Escape cancels. A failed check keeps the field and saves nothing.'
+    },
+    'checking': {
+      label:'Checking', dot:'', connection:'checking', hasKey:true, tab:'connection',
+      note:'The key is being verified with a meter read. The action is disabled; the window stays open.'
+    },
+    'connected': {
+      label:'Connected', dot:'', connection:'ok', hasKey:true, tab:'connection',
+      note:'A key is stored. Only the last four characters are ever shown again.'
+    },
+    'rejected': {
+      label:'Key rejected (401)', dot:'red', connection:'rejected', hasKey:true, tab:'connection',
+      note:'401 keeps the key and history, and pauses the meter. Replace the key here.'
+    },
+    'forbidden': {
+      label:'Can’t read usage (403)', dot:'amber', connection:'forbidden', hasKey:true, tab:'connection',
+      note:'403 is amber, not red: the key is valid but lacks Go usage access. Open the Console or replace it.'
+    },
+    'offline': {
+      label:'Offline', dot:'grey', connection:'offline', hasKey:true, tab:'connection',
+      note:'Grey. Last checked time is kept; history and models stay readable.'
+    },
+    'history-paused': {
+      label:'History paused (429)', dot:'', connection:'ok', hasKey:true, tab:'data', exportPaused:true,
+      note:'Export 429. The meter is fine; the Data pane names the delay and offers Retry.'
+    },
+    'sign-out': {
+      label:'Delete confirmation', dot:'', connection:'ok', hasKey:true, tab:'connection', alert:true,
+      note:'One destructive action. Cancel is the default. Confirming removes the key and all history.'
+    }
+  };
+
+  var DASH = {
+    'no-key': { label:'No key', dot:'', note:'No key. The band is empty and the dashboard asks to connect.', view:'overview' },
+    'checking': { label:'Checking', dot:'', note:'Before the first reading, the band and overview use placeholders.', view:'overview' },
+    'still-checking': { label:'Still checking', dot:'', note:'After 10 seconds, name the wait and offer Try Again.', view:'overview' },
+    'normal': { label:'Fresh', dot:'', note:'Fresh meter, normal history, and a monthly projection.', view:'overview' },
+    'near-limit': { label:'Near limit', dot:'amber', note:'Monthly 85–99%: amber band and cells, with the range still visible.', view:'overview' },
+    'limit': { label:'At the limit', dot:'red', note:'A spent monthly window is red. No projection until the reset; history stays readable.', view:'overview' },
+    'stale': { label:'Stale', dot:'amber', note:'The band is dated as of the last reading; the banner names it. History is local.', view:'overview' },
+    'offline': { label:'Offline', dot:'grey', note:'Grey banner and status. History and models remain readable.', view:'overview' },
+    'rejected': { label:'Key rejected (401)', dot:'red', note:'Live usage and forecast pause; local history and models stay readable.', view:'overview' },
+    'forbidden': { label:'Can’t read usage (403)', dot:'amber', note:'The key is valid but lacks usage access. Amber, not red; history stays readable.', view:'overview' },
+    'export429': { label:'History paused (429)', dot:'', note:'History is delayed; the meter is normal. The note appears in context, not as a banner.', view:'overview' },
+    'warmup': { label:'Forecast warm-up', dot:'', note:'Allowance works; the forecast waits for 12 hours and three increases.', view:'overview' },
+    'empty': { label:'No history', dot:'', note:'Meter fresh; history and models have nothing yet.', view:'history' },
+    'partial': { label:'Partial days', dot:'', note:'Today is still in progress; totals use only days with records.', view:'overview' },
+    'noresults': { label:'No model results', dot:'', note:'The export has no model detail for this period. The meter and history are unaffected.', view:'models' }
+  };
+
+  var state = {
+    surface:'settings',
+    theme:'light',
+    appearance:'system',
+    settingsState:'connected',
+    settingsTab:'connection',
+    lastSettingsTab:'connection',
+    last4:'a91f',
+    addKeyOpen:false,
+    keyDraft:'',
+    keyError:'',
+    checkingKey:false,
+    showSignOut:false,
+    alertMode:'signout',
+    popoverState:'normal',
+    dashboardState:'normal',
+    refreshing:false,
+    toast:'',
+    pendingFocus:null
+  };
+
+  var elements = {
+    stage: $('stage'),
+    host: $('surfaceHost'),
+    select: $('stateSelect'),
+    caption: $('caption'),
+    live: $('live'),
+    statusItem: $('statusItem'),
+    warnDot: $('warnDot'),
+    statusMenu: $('statusMenu'),
+    stageToast: $('stageToast')
+  };
+
+  var toastTimer = null;
+  var stageToastTimer = null;
+  var refreshTimer = null;
+  var refreshToken = 0;
+  var systemQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function currentKey() {
+    if (state.surface === 'settings') return state.settingsState;
+    if (state.surface === 'popover') return state.popoverState;
+    return state.dashboardState;
+  }
+
+  function currentDefs() {
+    if (state.surface === 'settings') return SETTINGS;
+    if (state.surface === 'popover') return POPOVER;
+    return DASH;
+  }
+
+  function currentNote() {
+    return currentDefs()[currentKey()].note || '';
+  }
+
+  function currentLabel() {
+    return currentDefs()[currentKey()].label || '';
+  }
+
+  function surfaceName() {
+    return state.surface === 'settings' ? 'Settings' : state.surface === 'popover' ? 'Popover' : 'Dashboard';
+  }
+
+  function applyTheme() {
+    var theme = state.theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    var themeButtons = document.querySelectorAll('[data-action="theme"]');
+    for (var i = 0; i < themeButtons.length; i++) {
+      themeButtons[i].setAttribute('aria-pressed', String(themeButtons[i].getAttribute('data-theme') === theme));
+    }
+    var appButtons = document.querySelectorAll('[data-action="appearance"]');
+    for (var j = 0; j < appButtons.length; j++) {
+      appButtons[j].setAttribute('aria-pressed', String(appButtons[j].getAttribute('data-value') === state.appearance));
+    }
+  }
+
+  function setTheme(theme, appearance) {
+    state.theme = theme;
+    state.appearance = appearance || (theme === 'dark' ? 'dark' : 'light');
+    applyTheme();
+  }
+
+  function setAppearance(value) {
+    state.appearance = value;
+    state.theme = value === 'system' ? (systemQuery && systemQuery.matches ? 'dark' : 'light') : value;
+    applyTheme();
+  }
+
+  function buildStateSelect(force) {
+    var surface = state.surface;
+    if (!force && elements.select.dataset.surface === surface) {
+      elements.select.value = currentKey();
+      return;
+    }
+    var defs = currentDefs();
+    var html = '';
+    Object.keys(defs).forEach(function (key) {
+      html += '<option value="' + esc(key) + '">' + esc(defs[key].label) + '</option>';
+    });
+    elements.select.innerHTML = html;
+    elements.select.dataset.surface = surface;
+    elements.select.value = currentKey();
+  }
+
+  function clearRefresh() {
+    refreshToken++;
+    state.refreshing = false;
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
+  function render() {
+    applyTheme();
+    var surfaceButtons = document.querySelectorAll('[data-action="surface"]');
+    for (var s = 0; s < surfaceButtons.length; s++) {
+      surfaceButtons[s].setAttribute('aria-pressed', String(surfaceButtons[s].getAttribute('data-surface') === state.surface));
+    }
+    elements.stage.setAttribute('data-surface', state.surface);
+    elements.host.setAttribute('data-surface', state.surface);
+    elements.host.innerHTML = state.surface === 'settings' ? settingsWindow() :
+      state.surface === 'popover' ? popoverPanel() : dashboardWindow();
+    buildStateSelect(false);
+    elements.select.value = currentKey();
+    elements.caption.innerHTML = '<b>' + esc(surfaceName()) + ' · ' + esc(currentLabel()) + '.</b> ' +
+      esc(state.refreshing ? 'Checking…' : currentNote()) +
+      '<span class="proto-note">Sample data. Nothing is fetched or stored. Native behaviours are listed in the SwiftUI harness.</span>';
+    elements.live.textContent = surfaceName() + ': ' + currentLabel() + '. ' + currentNote();
+    updateStatusItem();
+    elements.stageToast.hidden = !elements.stageToast.textContent;
+    focusPending();
+  }
+
+  function updateStatusItem() {
+    var defs = currentDefs();
+    var def = defs[currentKey()];
+    var tone = def.dot || '';
+    elements.warnDot.className = 'warn-dot' + (tone ? ' show ' + tone : '');
+    elements.statusItem.setAttribute('aria-expanded', String(state.surface === 'popover'));
+    var label = 'GoBar allowance';
+    if (state.surface === 'settings') {
+      if (state.settingsState === 'rejected') label += ', key rejected';
+      else if (state.settingsState === 'forbidden') label += ', no usage access';
+      else if (state.settingsState === 'offline') label += ', offline';
+    } else {
+      label += ', ' + def.label.toLowerCase();
+    }
+    elements.statusItem.setAttribute('aria-label', label);
+  }
+
+  function focusPending() {
+    if (!state.pendingFocus) return;
+    var target = null;
+    var pf = state.pendingFocus;
+    if (pf.type === 'tab') target = document.querySelector('[data-action="tab"][data-tab="' + pf.value + '"]');
+    else if (pf.type === 'input') target = $('keyInput');
+    else if (pf.type === 'alert-cancel') target = document.querySelector('[data-action="alert-cancel"]');
+    else if (pf.type === 'status-action') target = document.querySelector('.status-row .btn, .status-row a.btn');
+    else if (pf.type === 'destructive') target = document.querySelector('[data-action="delete-open"]');
+    else if (pf.type === 'select') target = elements.select;
+    state.pendingFocus = null;
+    if (target) {
+      setTimeout(function () { try { target.focus(); } catch (e) {} }, 0);
+    }
+  }
+
+  /* ---------- Settings ---------- */
+
+  var TABS = [
+    ['connection', 'Connection'],
+    ['general', 'General'],
+    ['data', 'Data'],
+    ['about', 'About']
+  ];
+
+  function tabsHTML() {
+    return TABS.map(function (pair) {
+      return '<button class="stab" type="button" data-action="tab" data-tab="' + pair[0] + '" aria-current="' +
+        (state.settingsTab === pair[0] ? 'page' : 'false') + '">' + pair[1] + '</button>';
+    }).join('');
+  }
+
+  function connectionInfo() {
+    if (state.checkingKey || state.refreshing) {
+      return { tone:'', spinner:true, name:'Checking…', meta:'Trying OpenCode Go', action:null };
+    }
+    if (state.settingsState === 'not-connected' || state.settingsState === 'add-key') {
+      return { tone:'', name:'Not connected', meta:'Add a read-only key to see your allowance.', action:'Add Key', actionType:'add' };
+    }
+    if (state.settingsState === 'checking') {
+      return { tone:'', spinner:true, name:'Checking…', meta:'Trying OpenCode Go', action:null };
+    }
+    if (state.settingsState === 'rejected') {
+      return {
+        tone:'red', name:'Key rejected',
+        meta:'Key ending ' + state.last4 + ' · OpenCode Go didn’t accept it',
+        action:'Replace Key…', actionType:'replace',
+        error:'The key is still on this Mac. Add a new read-only key to reconnect.'
+      };
+    }
+    if (state.settingsState === 'forbidden') {
+      return {
+        tone:'amber', name:'Can’t read Go usage',
+        meta:'Key ending ' + state.last4 + ' · Valid, but no usage access',
+        action:'Replace Key…', actionType:'replace', secondary:'Open Console'
+      };
+    }
+    if (state.settingsState === 'offline') {
+      return {
+        tone:'grey', name:'Offline',
+        meta:'Last checked 2:14 PM · Showing the last reading',
+        action:'Try Again', actionType:'retry'
+      };
+    }
+    return {
+      tone:'ok', name:'Connected',
+      meta:'Key ending ' + state.last4 + ' · Last checked 2:14 PM',
+      action:'Replace Key…', actionType:'replace'
+    };
+  }
+
+  function keyFieldHTML() {
+    var hasKey = !!state.last4;
+    var busy = state.checkingKey;
+    return '<div class="form-group key-entry">' +
+      '<label class="field-label" for="keyInput">' + (hasKey ? 'New read-only key' : 'Read-only key') + '</label>' +
+      '<div class="field-row">' +
+        '<input class="secure" id="keyInput" type="password" placeholder="Paste your read-only key" autocomplete="off" spellcheck="false" value="' + esc(state.keyDraft) + '"' + (busy ? ' disabled' : '') + '>' +
+        '<button class="btn primary" type="button" data-action="key-submit"' + (busy ? ' disabled' : '') + '>' +
+          (busy ? '<span class="spinner small"></span>Checking…' : 'Add') + '</button>' +
+        '<button class="btn quiet" type="button" data-action="key-cancel"' + (busy ? ' disabled' : '') + '>Cancel</button>' +
+      '</div>' +
+      (state.keyError
+        ? '<p class="field-error">' + esc(state.keyError) + '</p>'
+        : '<p class="field-help">Use a Read only key from the OpenCode Console. GoBar never shows it again.</p>') +
+    '</div>';
+  }
+
+  function connectionPane() {
+    var info = connectionInfo();
+    var hasKey = !!state.last4;
+    var html = '<div class="pane-head"><h2>Connection</h2><p>Read-only access to your OpenCode Go allowance.</p></div>';
+    html += '<div class="form-group"><div class="status-row">' +
+      (info.spinner ? '<span class="spinner"></span>' : statusDot(info.tone)) +
+      '<div class="status-main"><div class="status-name">' + esc(info.name) + '</div>' +
+      '<div class="status-meta">' + esc(info.meta) + '</div></div>' +
+      (!state.addKeyOpen && info.action ? '<button class="btn" type="button" data-action="' + info.actionType + '">' + esc(info.action) + '</button>' : '') +
+      (!state.addKeyOpen && info.secondary ? '<a class="btn" href="https://opencode.ai/console" target="_blank" rel="noreferrer">' + esc(info.secondary) + '</a>' : '') +
+      '</div>' +
+      (info.error && !state.addKeyOpen ? '<div class="inline-note danger">' + esc(info.error) + '</div>' : '') +
+    '</div>';
+    if (state.addKeyOpen) html += keyFieldHTML();
+    html += '<div class="form-group"><div class="link-row">' + ico('i-console') +
+      '<a href="https://opencode.ai/console" target="_blank" rel="noreferrer">Create a Read only key in the OpenCode Console. ' + ico('i-external') + '</a></div></div>';
+    html += '<p class="pane-note">GoBar uses the key only to read your allowance. It never changes your plan, sends requests, or sees your prompts.</p>';
+    html += '<div class="destructive">' +
+      '<button class="btn danger-text" type="button" data-action="delete-open">' +
+        (hasKey ? 'Sign out and delete local data…' : 'Delete All Local Data…') + '</button>' +
+      '<span class="destructive-note">' +
+        (hasKey ? 'Removes the key and all history from this Mac.' : 'Removes all history from this Mac. No key is stored.') +
+      '</span></div>';
+    return html;
+  }
+
+  function generalPane() {
+    return '<div class="pane-head"><h2>General</h2><p>How often GoBar checks, and how it looks.</p></div>' +
+      '<div class="form-group">' +
+        '<div class="setting-row"><div><div class="setting-name">Allowance</div><div class="setting-note">The live meter.</div></div><div class="setting-value">about every 5 minutes</div></div>' +
+        '<div class="setting-row"><div><div class="setting-name">Usage history</div><div class="setting-note">Daily requests and tokens.</div></div><div class="setting-value">about every 30 minutes</div></div>' +
+        '<div class="setting-row"><div><div class="setting-name">Models</div><div class="setting-note">Model detail from the export.</div></div><div class="setting-value">about once a day</div></div>' +
+        '<div class="setting-row"><div><div class="setting-name">Refresh now</div><div class="setting-note">Check the meter and history now.</div></div><button class="btn" type="button" data-action="refresh-now">Refresh Now</button></div>' +
+      '</div>' +
+      '<p class="pane-note">Targets, not guarantees. GoBar catches up when your Mac wakes.</p>' +
+      '<div class="group-label">Appearance</div>' +
+      '<div class="form-group"><div class="setting-row">' +
+        '<div><div class="setting-name">Appearance</div><div class="setting-note">The status item always follows the system.</div></div>' +
+        '<div class="segmented" role="group" aria-label="Appearance">' +
+          ['system','light','dark'].map(function (value) {
+            var label = value.charAt(0).toUpperCase() + value.slice(1);
+            return '<button type="button" data-action="appearance" data-value="' + value + '" aria-pressed="' +
+              (state.appearance === value) + '">' + label + '</button>';
+          }).join('') +
+        '</div>' +
+      '</div></div>';
+  }
+
+  function dataPane() {
+    var paused = state.settingsState === 'history-paused';
+    return '<div class="pane-head"><h2>Data</h2><p>What GoBar keeps on this Mac.</p></div>' +
+      '<div class="form-group">' +
+        '<div class="setting-row"><div><div class="setting-name">Usage history</div><div class="setting-note">Older readings are deleted automatically.</div></div><div class="setting-value">Keep 30 days</div></div>' +
+        '<div class="setting-row"><div><div class="setting-name">Storage</div><div class="setting-note">Nothing is synced or uploaded.</div></div><div class="setting-value">On this Mac only</div></div>' +
+        '<div class="setting-row"><div><div class="setting-name">History export</div><div class="setting-note">Daily usage and model detail.</div></div>' +
+          '<div class="row-end">' +
+            (paused
+              ? '<span class="setting-value warn">Paused · retry 40 s</span><button class="btn" type="button" data-action="retry-export">Retry</button>'
+              : '<span class="setting-value">Last updated 2:14 PM</span>') +
+          '</div></div>' +
+      '</div>' +
+      '<p class="pane-note">Readings live in a local SwiftData store. The key lives in the macOS Keychain. Nothing is synced or uploaded.</p>';
+  }
+
+  function aboutPane() {
+    return '<div class="pane-head"><h2>About GoBar</h2><p>GoBar shows your OpenCode Go allowance at a glance, without changing anything.</p></div>' +
+      '<div class="form-group">' +
+        '<div class="setting-row"><div class="setting-name">Version</div><div class="setting-value">0.1.0 (1)</div></div>' +
+        '<div class="setting-row"><div class="setting-name">Privacy</div><div class="setting-value">On this Mac only</div></div>' +
+      '</div>' +
+      '<p class="pane-note">Your key stays on this Mac. Nothing is sent anywhere except OpenCode Go.</p>' +
+      '<p class="pane-note">GoBar is read-only. It never changes your plan, sends requests, or sees your prompts.</p>' +
+      '<div class="form-group"><div class="link-row">' + ico('i-external') +
+        '<a href="https://github.com/maniac23/go-bar" target="_blank" rel="noreferrer">Read the GoBar docs</a></div></div>';
+  }
+
+  function alertSheet() {
+    var signout = state.alertMode === 'signout';
+    var title = signout ? 'Sign out and delete local data?' : 'Delete all local data?';
+    var body = signout
+      ? 'This removes your API key and all usage history from this Mac. Your OpenCode Go account and preferences aren’t changed. This can’t be undone.'
+      : 'This removes all usage history from this Mac. No API key is stored. This can’t be undone.';
+    var confirm = signout ? 'Sign Out and Delete' : 'Delete All Local Data';
+    return '<div class="sheet-backdrop" aria-hidden="true"></div>' +
+      '<div class="alert-sheet" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle" aria-describedby="alertBody">' +
+        '<h3 id="alertTitle">' + title + '</h3>' +
+        '<p id="alertBody">' + body + '</p>' +
+        '<div class="alert-actions">' +
+          '<button class="btn primary" type="button" data-action="alert-cancel">Cancel</button>' +
+          '<button class="btn danger-text" type="button" data-action="alert-confirm">' + confirm + '</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function settingsWindow() {
+    var pane = state.settingsTab;
+    var body = pane === 'connection' ? connectionPane() :
+      pane === 'general' ? generalPane() :
+      pane === 'data' ? dataPane() : aboutPane();
+    var label = pane.charAt(0).toUpperCase() + pane.slice(1);
+    return '<section class="settings-window" role="dialog" aria-label="GoBar Settings">' +
+      '<div class="settings-titlebar"><div class="lights"><span class="light r"></span><span class="light y"></span><span class="light g"></span></div>' +
+        '<span class="settings-title">Settings</span>' +
+        '<div class="settings-tabs" role="group" aria-label="Settings panes">' + tabsHTML() + '</div>' +
+      '</div>' +
+      '<div class="settings-content" aria-label="' + label + ' pane">' + body + '</div>' +
+      (state.showSignOut ? alertSheet() : '') +
+      (state.toast ? '<div class="toast" role="status">' + esc(state.toast) + '</div>' : '') +
+    '</section>';
+  }
+
+  /* ---------- Popover ---------- */
+
+  function cellsMarkup(pct, opts) {
+    opts = opts || {};
+    var filled = Math.round(pct / 5);
+    var over = pct >= 100;
+    var near = !!opts.near;
+    var lo = opts.range ? Math.round(opts.range.lo / 5) : 0;
+    var hi = opts.range ? Math.round(opts.range.hi / 5) : 0;
+    var html = '';
+    for (var i = 0; i < 20; i++) {
+      var cls = '';
+      if (i < filled) cls = over ? 'over' : (near ? 'near' : 'on');
+      else if (opts.range && i >= lo && i < hi) cls = 'range';
+      html += '<i' + (cls ? ' class="' + cls + '"' : '') + '></i>';
+    }
+    return '<div class="cells" aria-hidden="true">' + html + '</div>';
+  }
+
+  function infoIcon() { return '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v3.5M8 5.2v.1"/></svg>'; }
+
+  function helpHTML(kind) {
+    var items;
+    if (kind === 'warm') {
+      items = [
+        '<b>Warm-up.</b> Not enough history yet. GoBar needs 12 hours of readings with three increases before it can project. Your allowance and history keep working.',
+        '<b>The meter above</b> is current. The projection appears once there is enough local history.'
+      ];
+    } else if (kind === 'low') {
+      items = [
+        '<b>Confidence</b> reads Low while the reading is dated. It returns to its usual grade once a fresh reading arrives.',
+        '<b>Projection</b> comes from your own meter readings in this window, in 5% steps. Outlined cells show the likely range at reset.',
+        '<b>Amber</b> marks the monthly window and its projection.'
+      ];
+    } else {
+      items = [
+        '<b>Projection</b> comes from your own meter readings in this window, in 5% steps. Outlined cells show the likely range at reset.',
+        '<b>Confidence</b> is High at 10+ steady days; less history or a 3× swing lowers it. Stale readings read Low.',
+        '<b>Amber</b> marks the monthly window and its projection.'
+      ];
+    }
+    return '<div class="help" id="fcHelp" hidden><ul><li>' + items.join('</li><li>') + '</li></ul></div>';
+  }
+
+  function projectionHTML(s, key) {
+    if (!s.forecast) {
+      if (s.warm) {
+        return '<div class="proj"><span>At reset <b>—</b></span>' +
+          '<button class="conf" type="button" data-action="toggle-help" aria-expanded="false" aria-controls="fcHelp">Warm-up ' + infoIcon() + '</button></div>' +
+          helpHTML('warm');
+      }
+      if (s.empty) {
+        return '<div class="proj"><span>At reset <b>—</b></span><span class="chip">No history</span></div>' +
+          '<div class="scale">History builds after the first day.</div>';
+      }
+      return '<div class="proj bad"><span>No projection until the window resets</span></div>';
+    }
+    var low = key === 'stale' || key === 'offline' || s.forecast.conf === 'Low';
+    return '<div class="proj"><span>At reset <b>' + s.forecast.lo + '–' + s.forecast.hi + '%</b></span>' +
+      '<button class="conf" type="button" data-action="toggle-help" aria-expanded="false" aria-controls="fcHelp">' +
+      s.forecast.conf + ' confidence ' + infoIcon() + '</button></div>' +
+      helpHTML(low ? 'low' : 'normal');
+  }
+
+  function rowHTML(win, s, key) {
+    var pct = s.values[win.key];
+    var month = win.key === 'month';
+    var near = month && pct >= 85 && pct < 100;
+    var over = pct >= 100;
+    var range = month && s.forecast ? s.forecast : null;
+    var resetClass = over ? ' bad' : (near ? ' warn' : '');
+    var resetText = over ? 'At the limit · ' + win.reset : (near ? 'Near limit · ' + win.reset : win.reset);
+    var pctClass = over ? 'pct bad' : 'pct';
+    return '<section class="row' + (s.dim ? ' dim' : '') + '">' +
+      '<div class="meta"><span class="name">' + win.label + '</span><span class="reset' + resetClass + '">' + resetText + '</span></div>' +
+      '<div class="value"><span class="' + pctClass + '">' + pct + '<span>%</span></span></div>' +
+      '<div class="track">' + cellsMarkup(pct, { near:near, range:range }) + '</div>' +
+      (month ? projectionHTML(s, key) : '') +
+      (month ? '<div class="scale">Each bar: 20 cells of 5%</div>' : '') +
+    '</section>';
+  }
+
+  function skeletonHTML() {
+    return '<div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>' +
+      '<div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>' +
+      '<div class="skel-row"><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div><div class="skel l4"></div></div>';
+  }
+
+  function centerHTML(kind) {
+    if (kind === 'no-key') {
+      return '<div class="center"><div class="glyph">' + ico('i-key') + '</div>' +
+        '<h1>Connect your Go allowance</h1>' +
+        '<p>Add a read-only key in Settings to see your usage.</p>' +
+        '<button class="primary" type="button" data-action="open-settings" data-state="not-connected">Open Settings</button></div>';
+    }
+    if (kind === 'rejected') {
+      return '<div class="center"><div class="glyph">' + ico('i-key-off') + '</div>' +
+        '<h1>Your API key was rejected</h1>' +
+        '<p>GoBar can’t read your allowance until the key is replaced. Add a Read only key in Settings.</p>' +
+        '<button class="primary" type="button" data-action="open-settings" data-state="rejected">Open Settings</button></div>';
+    }
+    return '<div class="center"><div class="glyph">' + ico('i-key-off') + '</div>' +
+      '<h1>This key can’t read Go usage</h1>' +
+      '<p>The key is valid, but it doesn’t have access to Go usage. Check the key’s permissions in the OpenCode Console.</p>' +
+      '<button class="primary" type="button" data-action="open-console">Open Console</button></div>';
+  }
+
+  function popoverPanel() {
+    var key = state.popoverState;
+    var s = POPOVER[key];
+    var refreshing = state.refreshing && !!s.values;
+    var headerDot = refreshing ? '<span class="spinner"></span>' : (s.spinner ? '<span class="spinner"></span>' : statusDot(s.headerDot || (s.values ? 'ok' : '')));
+    var headerText = refreshing ? 'Checking…' : s.headerText;
+    var refresh = (s.values || s.body === 'still') ? '<button class="icobtn" type="button" data-action="refresh" aria-label="Refresh allowance" title="Refresh">' + ico('i-refresh') + '</button>' : '';
+    var body = '';
+    if (s.center) {
+      body = centerHTML(s.center);
+    } else if (s.body === 'skeleton') {
+      body = skeletonHTML();
+    } else if (s.body === 'still') {
+      body = '<div class="notice grey" role="status"><span>OpenCode Go hasn’t answered yet.</span><button type="button" data-action="refresh">Try Again</button></div>' + skeletonHTML();
+    } else {
+      if (s.notice && !refreshing) {
+        body += '<div class="notice ' + (s.notice.tone === 'grey' ? 'grey' : (s.notice.tone === 'red' ? 'bad' : '')) + '" role="status"><span>' + s.notice.text + '</span>' +
+          '<button type="button" data-action="refresh">' + s.notice.action + '</button></div>';
+      }
+      body += WINDOWS.map(function (win) { return rowHTML(win, s, key); }).join('');
+      if (s.subnote) {
+        body += '<div class="subnote"><span>' + s.subnote + '</span><button type="button" data-action="refresh">Retry</button></div>';
+      }
+    }
+    var center = !!s.center;
+    return '<div class="popover" role="dialog" aria-label="GoBar allowance">' +
+      '<div class="panel" data-state="' + key + '">' +
+        '<header><div class="wordmark">GoBar</div><div class="syncwrap"><div class="sync" role="status">' + headerDot + '<span>' + headerText + '</span></div>' + refresh + '</div></header>' +
+        '<div class="panel-main">' + body + '</div>' +
+        '<footer>' + (center ? '' : '<button class="open" type="button" data-action="open-dashboard">Open Dashboard</button>') +
+          '<button class="gear' + (center ? ' right' : '') + '" type="button" data-action="open-settings" aria-label="Settings">' + ico('i-gear') + '</button>' +
+        '</footer>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------- Dashboard ---------- */
+
+  function dashViewFor(key) {
+    if (key === 'noresults') return 'models';
+    if (key === 'empty') return 'history';
+    return 'overview';
+  }
+
+  function dashValues(key) {
+    if (key === 'no-key' || key === 'checking' || key === 'still-checking' || key === 'rejected' || key === 'forbidden') return null;
+    if (key === 'limit') return { five:64, week:82, month:100 };
+    if (key === 'near-limit') return { five:42, week:68, month:91 };
+    return { five:42, week:68, month:54 };
+  }
+
+  function dashBandCells(pct, key, month) {
+    var near = month && pct >= 85 && pct < 100;
+    var over = pct >= 100;
+    var hasForecast = key === 'normal' || key === 'near-limit' || key === 'stale' || key === 'offline' ||
+      key === 'export429' || key === 'partial' || key === 'noresults';
+    var forecast = month && hasForecast ? (key === 'near-limit' ? { lo:96, hi:100 } : { lo:71, hi:86 }) : null;
+    return '<div class="band-cells" aria-hidden="true">' + (function () {
+      var filled = Math.round(pct / 5);
+      var lo = forecast ? Math.round(forecast.lo / 5) : 0;
+      var hi = forecast ? Math.round(forecast.hi / 5) : 0;
+      var html = '';
+      for (var i = 0; i < 20; i++) {
+        var cls = '';
+        if (i < filled) cls = over ? 'over' : (near ? 'near' : 'on');
+        else if (forecast && i >= lo && i < hi) cls = 'range';
+        html += '<i' + (cls ? ' class="' + cls + '"' : '') + '></i>';
+      }
+      return html;
+    })() + '</div>';
+  }
+
+  function dashBandStatus(key) {
+    if (state.refreshing && dashValues(key)) return '<span class="spinner"></span><span>Checking…</span>';
+    switch (key) {
+      case 'no-key': return '<span>No key</span>';
+      case 'checking': return '<span class="spinner"></span><span>Checking…</span>';
+      case 'still-checking': return '<span class="spinner"></span><span>Still checking…</span>';
+      case 'rejected': return '<span class="dot red"></span><span>Meter paused</span>';
+      case 'forbidden': return '<span class="dot amber"></span><span>Meter paused</span>';
+      case 'stale': return '<span class="dot amber"></span><span>as of 2:14 PM</span>';
+      case 'offline': return '<span class="dot grey"></span><span>Offline · last 2:14 PM</span>';
+      case 'limit': return '<span class="dot red"></span><span>At the limit</span>';
+      case 'near-limit': return '<span class="dot amber"></span><span>Near limit</span>';
+      case 'export429': return '<span class="dot ok"></span><span>Meter updated 2:14 PM</span>';
+      default: return '<span class="dot ok"></span><span>Updated 2:14 PM</span>';
+    }
+  }
+
+  function dashBand(key) {
+    var values = dashValues(key);
+    var checking = key === 'checking' || key === 'still-checking';
+    var html = '<div class="dash-band"><div class="band-meters">';
+    WINDOWS.forEach(function (win) {
+      var pct = values ? values[win.key] : null;
+      var month = win.key === 'month';
+      var near = month && values && pct >= 85 && pct < 100;
+      var over = month && values && pct >= 100;
+      var valueClass = over ? 'band-value bad' : (near ? 'band-value warn' : 'band-value');
+      var valueText = values ? pct + '%' : '—';
+      var cells = checking
+        ? '<div class="band-skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+        : (values ? dashBandCells(pct, key, month) : '<div class="band-cells" aria-hidden="true">' + new Array(20).fill('<i></i>').join('') + '</div>');
+      html += '<div class="band-item"><span class="band-label">' + win.label + '</span><span class="' + valueClass + ' tnum">' + valueText + '</span>' + cells + '</div>';
+    });
+    html += '</div><div class="band-status">' + dashBandStatus(key) + '</div></div>';
+    return html;
+  }
+
+  function dashFreshness(key) {
+    var tone = '';
+    var text = 'Updated 2:14 PM';
+    switch (key) {
+      case 'no-key': text = 'No key'; break;
+      case 'checking': text = 'Checking…'; break;
+      case 'still-checking': text = 'Still checking…'; break;
+      case 'rejected': tone = 'red'; text = 'Meter paused'; break;
+      case 'forbidden': tone = 'amber'; text = 'Meter paused'; break;
+      case 'stale': tone = 'amber'; text = 'as of 2:14 PM'; break;
+      case 'offline': tone = 'grey'; text = 'Offline · 2:14 PM'; break;
+      case 'limit': tone = 'red'; text = 'At the limit'; break;
+      case 'near-limit': tone = 'amber'; text = 'Near limit'; break;
+      case 'export429': text = 'Meter 2:14 PM'; break;
+      case 'partial': text = 'Today in progress'; break;
+      default: break;
+    }
+    if (state.refreshing && dashValues(key)) return '<span class="spinner"></span><span>Checking…</span>';
+    if (key === 'checking' || key === 'still-checking') return '<span class="spinner"></span><span>' + text + '</span>';
+    return statusDot(tone) + '<span>' + text + '</span>';
+  }
+
+  function dashBanner(key) {
+    var copy = null;
+    if (key === 'stale') copy = { tone:'amber', icon:'i-warning', text:'Showing the last reading from 2:14 PM. Your allowance may have changed.', action:'<button type="button" data-action="refresh">Refresh</button>' };
+    else if (key === 'offline') copy = { tone:'grey', icon:'i-warning', text:'You’re offline. Showing the last reading from 2:14 PM. History and models are still available.', action:'<button type="button" data-action="refresh">Try Again</button>' };
+    else if (key === 'rejected') copy = { tone:'red', icon:'i-key-off', text:'Your API key was rejected. Live usage and forecast are paused. History and models are still available.', action:'<button type="button" data-action="open-settings" data-state="rejected">Open Settings</button>' };
+    else if (key === 'forbidden') copy = { tone:'amber', icon:'i-key-off', text:'This key can’t read Go usage. Add usage access in the OpenCode Console. History and models are still available.', action:'<button type="button" data-action="open-console">Open Console</button>' };
+    else if (key === 'limit') copy = { tone:'red', icon:'i-warning', text:'Monthly allowance is at the limit. New requests are refused until it resets on Jan 1. No projection until then.', action:'' };
+    else if (key === 'partial') copy = { tone:'grey', icon:'i-warning', text:'Today is still in progress. 2 of 30 days have no records; totals use only days with data.', action:'<button type="button" data-action="refresh">Refresh</button>' };
+    if (!copy) return '';
+    return '<div class="banner ' + copy.tone + '" role="status">' + ico(copy.icon) +
+      '<span class="banner-text">' + copy.text + '</span><span class="banner-actions">' + copy.action + '</span></div>';
+  }
+
+  function historyList(partial) {
+    var rows = [
+      ['Fri, Dec 4', '61%'],
+      ['Thu, Dec 3', partial ? '—' : '54%'],
+      ['Wed, Dec 2', '72%']
+    ];
+    return '<div class="history-list">' + rows.map(function (row) {
+      return '<div><span>' + row[0] + '</span><b' + (row[1] === '—' ? ' class="missing"' : '') + '>' + row[1] + '</b></div>';
+    }).join('') + '</div>';
+  }
+
+  function forecastBlock(key) {
+    var paused = key === 'rejected' || key === 'forbidden';
+    var limit = key === 'limit';
+    if (paused) {
+      return '<section class="dash-block"><div class="block-label">Monthly forecast</div>' +
+        '<div class="forecast-line"><span class="forecast-value paused">Paused</span></div>' +
+        '<p class="block-note">Returns when the meter can be read again.</p></section>';
+    }
+    if (limit) {
+      return '<section class="dash-block"><div class="block-label">Monthly forecast</div>' +
+        '<div class="forecast-line"><span class="forecast-value paused">No projection</span></div>' +
+        '<p class="block-note">The monthly allowance is spent. The projection returns after the reset on Jan 1.</p></section>';
+    }
+    var low = key === 'stale' || key === 'offline';
+    var near = key === 'near-limit';
+    var range = near ? '96–100%' : '71–86%';
+    var conf = low ? 'Low confidence · as of 2:14 PM' : (near ? 'Low confidence' : 'Medium confidence');
+    var note = low ? 'Last forecast, kept while the reading is dated.' : (near ? 'At reset on Jan 1 · close to the monthly limit.' : 'At reset on Jan 1 · from 9 days of meter readings.');
+    return '<section class="dash-block"><div class="block-label">Monthly forecast</div>' +
+      '<div class="forecast-line"><span class="forecast-value">' + range + '</span><span class="chip">' + conf + '</span></div>' +
+      '<p class="block-note">' + note + '</p></section>';
+  }
+
+  function overviewSub(key) {
+    if (key === 'stale') return 'From the last reading at 2:14 PM. History comes from your daily OpenCode export.';
+    if (key === 'offline') return 'From the last reading at 2:14 PM. History is local and still available.';
+    if (key === 'rejected' || key === 'forbidden') return 'Live usage is paused. History and models are local and still available.';
+    if (key === 'limit') return 'The monthly allowance is spent. History is local and still available.';
+    if (key === 'export429') return 'Live from the meter. New history is paused.';
+    if (key === 'partial') return 'Live from the meter. Today is still in progress.';
+    return 'Live from the meter. History comes from your daily OpenCode export.';
+  }
+
+  function overviewContent(key) {
+    var partial = key === 'partial';
+    var forecast = forecastBlock(key);
+    var historyNote = partial ? 'Totals use only days with records.' : 'From the daily export. The meter stays authoritative.';
+    if (key === 'export429') historyNote = 'Last export 2:14 PM · new history is paused.';
+    var extra = key === 'noresults'
+      ? '<div class="dash-section"><div class="block-label">Models</div>' +
+        '<div class="state-block"><h3>No model results yet</h3><p>The usage export didn’t include model detail for this period. The meter and history are unaffected.</p></div></div>'
+      : '';
+    return '<div class="dash-view-head"><h2>Overview</h2><p>' + overviewSub(key) + '</p></div>' +
+      '<div class="dash-grid">' + forecast +
+        '<section class="dash-block"><div class="block-label">Recent history</div>' + historyList(partial) +
+        '<p class="block-note">' + historyNote + '</p></section>' +
+      '</div>' + extra;
+  }
+
+  function dashContent(key) {
+    if (key === 'no-key') {
+      return '<div class="dash-prompt"><div class="glyph">' + ico('i-key') + '</div>' +
+        '<h2>Connect your Go allowance</h2>' +
+        '<p>Add a read-only key in Settings to see your usage, history, and monthly forecast.</p>' +
+        '<button class="primary" type="button" data-action="open-settings" data-state="not-connected">Open Settings</button></div>';
+    }
+    if (key === 'checking') {
+      return '<div class="dash-view-head"><h2>Overview</h2><p>Checking OpenCode Go…</p></div>' +
+        '<div class="dash-skel-grid"><div><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div><div class="skel l4"></div></div>' +
+        '<div><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div><div class="skel l4"></div></div></div>';
+    }
+    if (key === 'still-checking') {
+      return '<div class="dash-view-head"><h2>Overview</h2><p>OpenCode Go hasn’t answered yet.</p></div>' +
+        '<div class="state-block"><h3>Still checking</h3><p>GoBar hasn’t received a reading yet. You can try again, or leave it and it will keep trying.</p>' +
+        '<button class="btn" type="button" data-action="refresh" style="margin-top:10px">Try Again</button></div>' +
+        '<div class="dash-skel-grid"><div><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div>' +
+        '<div><div class="skel l1"></div><div class="skel l2"></div><div class="skel l3"></div></div></div>';
+    }
+    if (key === 'warmup') {
+      return '<div class="dash-view-head"><h2>Overview</h2><p>Live from the meter. The forecast is warming up.</p></div>' +
+        '<div class="state-block"><h3>Not enough history yet</h3>' +
+        '<p>GoBar needs 12 hours of readings with three increases before it can project. Your allowance and history keep working.</p>' +
+        '<div class="warm-meta"><span>7 of 12 hours observed</span><span>1 of 3 increases</span></div></div>';
+    }
+    if (key === 'empty') {
+      return '<div class="dash-view-head"><h2>Usage history</h2><p>Daily requests and tokens from the usage export.</p></div>' +
+        '<div class="state-block"><h3>No history yet</h3><p>GoBar starts recording after the first refresh. History and the monthly forecast appear as readings accumulate.</p></div>' +
+        '<div class="state-block"><h3>Models</h3><p>No model results yet. Model detail appears in the next successful export.</p></div>';
+    }
+    if (key === 'noresults') {
+      return '<div class="dash-view-head"><h2>Models</h2><p>Where the tokens went, by model.</p></div>' +
+        '<div class="state-block"><h3>No model results yet</h3><p>The usage export didn’t include model detail for this period. The meter and history are unaffected.</p></div>';
+    }
+    return overviewContent(key);
+  }
+
+  function dashSide(key, view) {
+    var items = [
+      ['overview', 'Overview', 'i-overview'],
+      ['history', 'Usage history', 'i-history'],
+      ['models', 'Models', 'i-models'],
+      ['forecasts', 'Forecasts', 'i-forecast']
+    ];
+    var html = items.map(function (item) {
+      return '<button class="side-item" type="button" data-action="dash-view" data-view="' + item[0] + '"' +
+        (view === item[0] ? ' aria-current="page"' : '') + '>' + ico(item[2]) + '<span>' + item[1] + '</span></button>';
+    }).join('');
+    html += '<p class="side-note">Sample gallery</p>';
+    var status = key === 'no-key' ? 'Not connected' : key === 'rejected' ? 'Key rejected' : key === 'forbidden' ? 'No usage access' : key === 'offline' ? 'Offline' : 'Signed in · key …' + state.last4;
+    html += '<div class="side-foot"><b>' + status + '</b>' + (key === 'no-key' ? 'Add a key in Settings.' : 'Local history on this Mac.') + '</div>';
+    return html;
+  }
+
+  function dashboardWindow() {
+    var key = state.dashboardState;
+    var view = dashViewFor(key);
+    var banner = dashBanner(key);
+    var context = key === 'export429' && !state.refreshing
+      ? '<div class="context-note"><span>History paused · retry 40 s</span><button type="button" data-action="refresh">Retry</button></div>'
+      : '';
+    return '<section class="dash-window" role="dialog" aria-label="GoBar dashboard">' +
+      '<div class="dash-titlebar"><div class="lights"><span class="light r"></span><span class="light y"></span><span class="light g"></span></div>' +
+        '<span class="win-title">GoBar</span>' +
+        '<div class="win-tools"><div class="freshness" role="status">' + dashFreshness(key) + '</div>' +
+        '<button class="icon-btn" type="button" data-action="open-settings" aria-label="Settings">' + ico('i-gear') + '</button></div>' +
+      '</div>' +
+      '<div class="dash-body"><aside class="dash-side" aria-label="Dashboard sections">' + dashSide(key, view) + '</aside>' +
+        '<div class="dash-main">' + dashBand(key) +
+          (banner && !state.refreshing ? '<div class="banner-wrap">' + banner + '</div>' : '') + context +
+          '<div class="dash-content">' + dashContent(key) + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ---------- State changes ---------- */
+
+  function applyState(surface, key) {
+    clearRefresh();
+    state.toast = '';
+    if (surface === 'settings') {
+      state.settingsState = key;
+      state.settingsTab = SETTINGS[key].tab || 'connection';
+      state.lastSettingsTab = state.settingsTab;
+      state.addKeyOpen = !!SETTINGS[key].addKey;
+      state.keyError = '';
+      state.keyDraft = '';
+      state.checkingKey = false;
+      state.showSignOut = !!SETTINGS[key].alert;
+      state.alertMode = 'signout';
+      state.last4 = SETTINGS[key].hasKey ? (state.last4 || 'a91f') : null;
+      if (SETTINGS[key].alert) state.pendingFocus = { type:'alert-cancel' };
+      if (SETTINGS[key].addKey) state.pendingFocus = { type:'input' };
+    } else if (surface === 'popover') {
+      state.popoverState = key;
+    } else {
+      state.dashboardState = key;
+    }
+    render();
+  }
+
+  function switchSurface(surface) {
+    if (!surface || surface === state.surface) return;
+    state.surface = surface;
+    clearRefresh();
+    state.toast = '';
+    state.showSignOut = false;
+    render();
+    buildStateSelect(true);
+    render();
+  }
+
+  function settingsStateFor(key) {
+    var map = {
+      'no-key':'not-connected', 'checking':'checking', 'still-checking':'checking',
+      'normal':'connected', 'near-limit':'connected', 'limit':'connected', 'stale':'connected',
+      'offline':'offline', 'rejected':'rejected', 'forbidden':'forbidden',
+      'export429':'history-paused', 'warmup':'connected', 'empty':'connected',
+      'partial':'connected', 'noresults':'connected'
+    };
+    return map[key] || 'connected';
+  }
+
+  function openSettings(fromKey, forceConnection) {
+    var target = fromKey ? settingsStateFor(fromKey) : state.settingsState;
+    if (state.surface === 'settings' && !fromKey) {
+      return;
+    }
+    state.surface = 'settings';
+    state.settingsState = target;
+    state.settingsTab = target === 'history-paused'
+      ? 'data'
+      : (forceConnection || target === 'rejected' || target === 'forbidden' || target === 'offline' || target === 'not-connected' || target === 'checking')
+        ? 'connection'
+        : state.lastSettingsTab;
+    state.lastSettingsTab = state.settingsTab;
+    state.addKeyOpen = false;
+    state.keyError = '';
+    state.keyDraft = '';
+    state.checkingKey = false;
+    state.showSignOut = false;
+    state.last4 = target === 'not-connected' ? null : (state.last4 || 'a91f');
+    render();
+    buildStateSelect(true);
+    render();
+  }
+
+  function openDashboard() {
+    var key = state.surface === 'settings' ? settingsStateFor(state.settingsState) :
+      state.surface === 'popover' ? state.popoverState : state.dashboardState;
+    if (key === 'no-key') key = 'no-key';
+    if (!DASH[key]) key = 'normal';
+    state.surface = 'dashboard';
+    state.dashboardState = key;
+    clearRefresh();
+    render();
+    buildStateSelect(true);
+    render();
+  }
+
+  function refreshNow() {
+    clearRefresh();
+    var token = ++refreshToken;
+    if (state.surface === 'settings') {
+      if (state.settingsState === 'history-paused') {
+        state.settingsState = 'connected';
+        state.toast = 'History updated.';
+        render();
+        scheduleToastClear('History updated.');
+        return;
+      }
+      if (state.settingsState === 'offline' || state.settingsState === 'checking') {
+        var wasOffline = state.settingsState === 'offline';
+        state.refreshing = true;
+        render();
+        refreshTimer = setTimeout(function () {
+          if (token !== refreshToken) return;
+          state.refreshing = false;
+          state.settingsState = 'connected';
+          state.toast = wasOffline ? 'Connected.' : 'Updated.';
+          render();
+          scheduleToastClear(state.toast);
+        }, 900);
+        return;
+      }
+      state.toast = 'Refresh requested.';
+      render();
+      scheduleToastClear('Refresh requested.');
+      return;
+    }
+    var key = state.surface === 'popover' ? state.popoverState : state.dashboardState;
+    if (key === 'still-checking') {
+      if (state.surface === 'popover') state.popoverState = 'checking';
+      else state.dashboardState = 'checking';
+      render();
+      refreshTimer = setTimeout(function () {
+        if (token !== refreshToken) return;
+        if (state.surface === 'popover') state.popoverState = 'normal';
+        else state.dashboardState = 'normal';
+        render();
+      }, 900);
+      return;
+    }
+    if (key === 'stale' || key === 'offline' || key === 'export429' || key === 'partial') {
+      state.refreshing = true;
+      render();
+      refreshTimer = setTimeout(function () {
+        if (token !== refreshToken) return;
+        state.refreshing = false;
+        if (state.surface === 'popover') state.popoverState = 'normal';
+        else state.dashboardState = 'normal';
+        render();
+      }, 900);
+    }
+  }
+
+  function scheduleToastClear(text) {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      if (state.toast === text) {
+        state.toast = '';
+        render();
+      }
+    }, 2200);
+  }
+
+  function stageToast(text) {
+    elements.stageToast.textContent = text;
+    elements.stageToast.hidden = false;
+    if (stageToastTimer) clearTimeout(stageToastTimer);
+    stageToastTimer = setTimeout(function () {
+      elements.stageToast.hidden = true;
+      elements.stageToast.textContent = '';
+    }, 1900);
+  }
+
+  function openKeyField(replace) {
+    state.addKeyOpen = true;
+    state.keyError = '';
+    state.pendingFocus = { type:'input' };
+    if (!state.last4) state.settingsState = 'add-key';
+    else if (state.settingsState !== 'rejected' && state.settingsState !== 'forbidden' && state.settingsState !== 'offline') state.settingsState = 'connected';
+    render();
+  }
+
+  function cancelKeyField() {
+    state.addKeyOpen = false;
+    state.keyDraft = '';
+    state.keyError = '';
+    state.checkingKey = false;
+    if (state.settingsState === 'add-key') state.settingsState = 'not-connected';
+    state.pendingFocus = { type:'status-action' };
+    render();
+  }
+
+  function submitKey() {
+    var input = $('keyInput');
+    var value = input ? input.value : state.keyDraft;
+    value = String(value || '').trim();
+    if (!value) {
+      state.keyError = 'Enter a key first.';
+      state.pendingFocus = { type:'input' };
+      render();
+      return;
+    }
+    state.keyDraft = value;
+    state.last4 = value.slice(-4) || 'a91f';
+    state.keyError = '';
+    state.checkingKey = true;
+    state.pendingFocus = { type:'input' };
+    render();
+    setTimeout(function () {
+      state.checkingKey = false;
+      if (/bad/i.test(value)) {
+        state.settingsState = 'rejected';
+        state.keyError = 'That key was rejected. Check that it’s a Read only key, then try again.';
+        state.addKeyOpen = true;
+        state.pendingFocus = { type:'input' };
+        render();
+      } else if (/forbidden/i.test(value)) {
+        state.settingsState = 'forbidden';
+        state.keyError = 'This key can’t read Go usage. Add usage access in the OpenCode Console, or use a different key.';
+        state.addKeyOpen = true;
+        state.pendingFocus = { type:'input' };
+        render();
+      } else {
+        state.settingsState = 'connected';
+        state.addKeyOpen = false;
+        state.keyDraft = '';
+        state.last4 = value.slice(-4) || 'a91f';
+        state.toast = 'Key saved. GoBar is checking your allowance.';
+        state.pendingFocus = { type:'status-action' };
+        render();
+        scheduleToastClear(state.toast);
+      }
+    }, 800);
+  }
+
+  function openDelete() {
+    state.alertMode = state.last4 ? 'signout' : 'deleteall';
+    state.showSignOut = true;
+    state.pendingFocus = { type:'alert-cancel' };
+    render();
+  }
+
+  function closeAlert() {
+    state.showSignOut = false;
+    if (state.settingsState === 'sign-out') state.settingsState = 'connected';
+    state.pendingFocus = { type:'destructive' };
+    render();
+  }
+
+  function confirmDelete() {
+    var wasSignout = state.alertMode === 'signout';
+    state.showSignOut = false;
+    state.settingsState = 'not-connected';
+    state.last4 = null;
+    state.addKeyOpen = false;
+    state.keyDraft = '';
+    state.keyError = '';
+    state.checkingKey = false;
+    state.settingsTab = 'connection';
+    state.lastSettingsTab = 'connection';
+    state.toast = wasSignout ? 'Signed out. Local data deleted.' : 'Local data deleted.';
+    state.pendingFocus = { type:'status-action' };
+    render();
+    scheduleToastClear(state.toast);
+  }
+
+  function setTab(tab) {
+    state.settingsTab = tab;
+    state.lastSettingsTab = tab;
+    state.pendingFocus = { type:'tab', value:tab };
+    render();
+  }
+
+  /* ---------- Events ---------- */
+
+  document.addEventListener('click', function (e) {
+    var actionEl = e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!actionEl) {
+      if (!e.target.closest || !e.target.closest('#statusMenu')) hideStatusMenu();
+      return;
+    }
+    var action = actionEl.getAttribute('data-action');
+    if (action === 'surface') {
+      switchSurface(actionEl.getAttribute('data-surface'));
+    } else if (action === 'theme') {
+      setTheme(actionEl.getAttribute('data-theme'), actionEl.getAttribute('data-theme'));
+    } else if (action === 'tab') {
+      setTab(actionEl.getAttribute('data-tab'));
+    } else if (action === 'add') {
+      openKeyField(false);
+    } else if (action === 'replace') {
+      openKeyField(true);
+    } else if (action === 'retry') {
+      refreshNow();
+    } else if (action === 'key-submit') {
+      submitKey();
+    } else if (action === 'key-cancel') {
+      cancelKeyField();
+    } else if (action === 'delete-open') {
+      openDelete();
+    } else if (action === 'alert-cancel') {
+      closeAlert();
+    } else if (action === 'alert-confirm') {
+      confirmDelete();
+    } else if (action === 'appearance') {
+      setAppearance(actionEl.getAttribute('data-value'));
+    } else if (action === 'refresh' || action === 'refresh-now') {
+      refreshNow();
+    } else if (action === 'retry-export') {
+      state.settingsState = 'connected';
+      state.toast = 'History check requested.';
+      render();
+      scheduleToastClear(state.toast);
+    } else if (action === 'open-settings') {
+      var forced = actionEl.getAttribute('data-state');
+      var from = state.surface === 'settings' ? null :
+        (state.surface === 'popover' ? state.popoverState : state.dashboardState);
+      openSettings(from, !!forced);
+      if (forced) {
+        state.settingsState = forced;
+        state.settingsTab = forced === 'history-paused' ? 'data' : 'connection';
+        state.lastSettingsTab = state.settingsTab;
+        state.addKeyOpen = false;
+        state.showSignOut = false;
+        state.last4 = forced === 'not-connected' ? null : (state.last4 || 'a91f');
+        buildStateSelect(true);
+        render();
+      }
+    } else if (action === 'open-dashboard') {
+      openDashboard();
+    } else if (action === 'open-console') {
+      window.open('https://opencode.ai/console', '_blank', 'noopener');
+    } else if (action === 'dash-view') {
+      var view = actionEl.getAttribute('data-view');
+      if (view !== dashViewFor(state.dashboardState)) {
+        stageToast('The full dashboard is approved in #14. This gallery shows the state treatment on Overview.');
+      }
+    } else if (action === 'toggle-help') {
+      var help = $('fcHelp');
+      if (help) {
+        var open = help.hidden;
+        help.hidden = !open;
+        actionEl.setAttribute('aria-expanded', String(open));
+      }
+    } else if (action === 'menu-dashboard') {
+      hideStatusMenu();
+      openDashboard();
+    } else if (action === 'menu-settings') {
+      hideStatusMenu();
+      openSettings(state.surface === 'settings' ? null : (state.surface === 'popover' ? state.popoverState : state.dashboardState), false);
+    } else if (action === 'menu-quit') {
+      hideStatusMenu();
+      stageToast('Quit is disabled in the prototype.');
+    }
+  });
+
+  elements.select.addEventListener('change', function () {
+    applyState(state.surface, elements.select.value);
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'keyInput') {
+      state.keyDraft = e.target.value;
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (state.showSignOut) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAlert();
+        return;
+      }
+      if (e.key === 'Tab') {
+        var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-action="alert-cancel"],[data-action="alert-confirm"]'));
+        if (!buttons.length) return;
+        var first = buttons[0];
+        var last = buttons[buttons.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      hideStatusMenu();
+      return;
+    }
+    if (e.metaKey && e.key === ',') {
+      e.preventDefault();
+      openSettings(state.surface === 'settings' ? null : (state.surface === 'popover' ? state.popoverState : state.dashboardState), false);
+    }
+    if (e.target && e.target.id === 'keyInput') {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitKey();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cancelKeyField();
+      }
+    }
+  });
+
+  /* ---------- Status item ---------- */
+
+  elements.statusItem.addEventListener('click', function (e) {
+    if (e.ctrlKey) {
+      showStatusMenu();
+      return;
+    }
+    hideStatusMenu();
+    if (state.surface !== 'popover') switchSurface('popover');
+  });
+
+  elements.statusItem.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    showStatusMenu();
+  });
+
+  function showStatusMenu() {
+    elements.statusMenu.hidden = false;
+    var first = elements.statusMenu.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function hideStatusMenu() {
+    if (!elements.statusMenu.hidden) {
+      elements.statusMenu.hidden = true;
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!elements.statusMenu.hidden && !e.target.closest('#statusMenu') && !e.target.closest('#statusItem')) {
+      hideStatusMenu();
+    }
+  });
+
+  if (systemQuery) {
+    var onSystemChange = function () {
+      if (state.appearance === 'system') {
+        state.theme = systemQuery.matches ? 'dark' : 'light';
+        applyTheme();
+      }
+    };
+    if (systemQuery.addEventListener) systemQuery.addEventListener('change', onSystemChange);
+    else if (systemQuery.addListener) systemQuery.addListener(onSystemChange);
+  }
+
+  /* Initial */
+  setAppearance('system');
+  buildStateSelect(true);
+  render();
+})();
+</script>
+</body>
+</html>
