@@ -1,0 +1,1684 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoBar — dashboard navigation and Models prototype</title>
+<style>
+  :root{
+    --desk:#e7e7e9;
+    --surface:rgba(250,250,250,.94);
+    --sidebar:rgba(242,242,244,.82);
+    --toolbar:rgba(250,250,250,.78);
+    --ink:#1D1D1F; --ink2:#6E6E73; --ink3:rgba(60,60,67,.42);
+    --sep:rgba(60,60,67,.13); --cell:rgba(60,60,67,.14); --inset:rgba(120,120,128,.10);
+    --hover:rgba(120,120,128,.10);
+    --accent:#0A84FF; --link:#0066CC; --fill:#0066CC; --warn:#FF9500; --ok:#34C759; --bad:#FF3B30;
+    --notice:rgba(255,149,0,.12); --noticeInk:#8A5300;
+    --danger:rgba(255,59,48,.10); --dangerInk:#B3261E;
+    --seg:rgba(120,120,128,.12); --segActive:#FFFFFF;
+    --selected:rgba(10,132,255,.14);
+    --toolbarBorder:rgba(0,0,0,.09);
+    --shadow:0 26px 64px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.07);
+    --shadow-small:0 18px 44px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.10);
+  }
+  html[data-theme="dark"]{
+    --desk:#191a1c;
+    --surface:rgba(38,38,40,.94);
+    --sidebar:rgba(30,30,32,.84);
+    --toolbar:rgba(32,32,34,.80);
+    --ink:#F5F5F7; --ink2:rgba(235,235,245,.62); --ink3:rgba(235,235,245,.38);
+    --sep:rgba(235,235,245,.14); --cell:rgba(235,235,245,.16); --inset:rgba(120,120,128,.22);
+    --hover:rgba(120,120,128,.20);
+    --accent:#0A84FF; --link:#4DA3FF; --fill:#0A6AD6; --warn:#FF9F0A; --ok:#30D158; --bad:#FF453A;
+    --notice:rgba(255,159,10,.16); --noticeInk:#FFB340;
+    --danger:rgba(255,69,58,.14); --dangerInk:#FF6961;
+    --seg:rgba(120,120,128,.22); --segActive:#3A3A3C;
+    --selected:rgba(10,132,255,.24);
+    --toolbarBorder:rgba(255,255,255,.12);
+    --shadow:0 26px 64px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.3);
+    --shadow-small:0 18px 44px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%;color-scheme:light}
+  html[data-theme="dark"]{color-scheme:dark}
+  body{
+    min-height:100vh;background:var(--desk);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;align-items:center;
+    padding:0 0 44px;
+  }
+  button,select,input{font:inherit;color:inherit}
+  button{background:none;border:0;cursor:pointer}
+  a{color:inherit}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  b{font-weight:500}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .ico{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+  .tnum{font-variant-numeric:tabular-nums}
+
+  /* Prototype chrome, outside the app window */
+  .proto{position:sticky;top:0;z-index:60;width:100%;background:var(--toolbar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:.5px solid var(--toolbarBorder)}
+  .proto-inner{max-width:1120px;margin:0 auto;padding:7px 16px;display:flex;align-items:center;justify-content:center;gap:8px 16px;flex-wrap:wrap}
+  .toolgroup{display:flex;align-items:center;gap:6px}
+  .gl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+  .pills{display:flex;gap:2px;background:var(--seg);border-radius:999px;padding:3px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;min-height:24px;font-size:11px;color:var(--ink);border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .pill[aria-pressed="true"]{background:var(--fill);color:#fff}
+  .proto select{height:26px;font-size:11px;color:var(--ink);background:var(--seg);border:.5px solid var(--sep);border-radius:7px;padding:0 7px}
+  .stage{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
+
+  /* App window */
+  .window{
+    width:min(1020px,calc(100vw - 40px));height:min(680px,calc(100vh - 168px));min-height:560px;
+    margin-top:26px;background:var(--surface);
+    -webkit-backdrop-filter:blur(34px) saturate(150%);backdrop-filter:blur(34px) saturate(150%);
+    border:.5px solid var(--sep);border-radius:12px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
+  }
+  .titlebar{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:.5px solid var(--sep);position:relative;background:transparent}
+  .lights{display:flex;gap:8px;flex:none;width:62px}
+  .light{width:12px;height:12px;border-radius:50%;display:block}
+  .light.r{background:#FF5F57}.light.y{background:#FEBC2E}.light.g{background:#28C840}
+  .light.button{cursor:pointer}
+  .win-title{font-size:13px;font-weight:600;letter-spacing:-.01em;flex:none;white-space:nowrap}
+  .toolbar-nav{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:2}
+  .win-tools{margin-left:auto;display:flex;align-items:center;gap:4px;flex:none;z-index:3}
+  .freshness{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);white-space:nowrap;margin-right:4px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .dot.amber{background:var(--warn)}.dot.grey{background:var(--ink3)}.dot.red{background:var(--bad)}
+  .icon-btn{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:var(--ink2)}
+  .icon-btn:hover{background:var(--hover);color:var(--ink)}
+  .spinner{width:11px;height:11px;border:1.5px solid var(--ink3);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .window-main{display:flex;flex:1;min-height:0}
+
+  /* Sidebar */
+  .sidebar{width:188px;flex:none;background:var(--sidebar);border-right:.5px solid var(--sep);padding:10px 8px 8px;display:flex;flex-direction:column;min-height:0}
+  .side-group{font-size:11px;font-weight:600;color:var(--ink2);padding:8px 8px 4px}
+  .side-item{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:6px;font-size:12px;color:var(--ink);width:100%;text-align:left;white-space:nowrap}
+  .side-item .ico{color:var(--ink2)}
+  .side-item:hover{background:var(--hover)}
+  .side-item[aria-current="page"]{background:var(--accent);color:#fff}
+  .side-item[aria-current="page"] .ico{color:#fff}
+  .side-foot{margin-top:auto;border-top:.5px solid var(--sep);padding:9px 8px 2px;font-size:11px;line-height:1.4;color:var(--ink2)}
+  .side-foot b{display:block;color:var(--ink);font-weight:500}
+
+  /* Tabs */
+  .tabbar{display:flex;align-items:flex-end;gap:2px;height:39px;flex:none;padding:6px 12px 0;background:var(--inset);border-bottom:.5px solid var(--sep)}
+  .tab{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:7px 7px 0 0;font-size:12px;color:var(--ink2);border:.5px solid transparent;border-bottom:0;position:relative;top:1px;white-space:nowrap}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-current="page"]{background:var(--surface);border-color:var(--sep);color:var(--ink)}
+  .tab .ico{width:13px;height:13px}
+
+  /* Toolbar segmented */
+  .seg-nav{display:flex;background:var(--seg);border-radius:7px;padding:2px;gap:2px}
+  .seg-nav button{display:flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:5px;font-size:11px;color:var(--ink);border:.5px solid transparent;white-space:nowrap}
+  .seg-nav button[aria-pressed="true"]{background:var(--segActive);border-color:var(--sep)}
+  .seg-nav .ico{width:12px;height:12px;color:var(--ink2)}
+
+  /* Anchor bar (scrolling page) */
+  .anchorbar{height:38px;flex:none;display:flex;align-items:center;gap:2px;padding:0 14px;border-bottom:.5px solid var(--sep);background:var(--toolbar);overflow-x:auto}
+  .anchor{height:26px;padding:0 10px;border-radius:6px;font-size:11px;color:var(--ink2);white-space:nowrap}
+  .anchor:hover{background:var(--hover);color:var(--ink)}
+  .anchor[aria-current="true"]{color:var(--ink);background:var(--inset)}
+
+  /* Content */
+  .content-col{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+  .band{flex:none;display:flex;align-items:center;gap:18px;padding:8px 20px;border-bottom:.5px solid var(--sep);background:var(--inset);overflow-x:auto}
+  .band-item{display:flex;align-items:center;gap:7px;flex:none}
+  .band-label{font-size:11px;color:var(--ink2);white-space:nowrap}
+  .band-value{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .band-cells{display:flex;gap:1px;width:76px;flex:none}
+  .band-cells i{flex:1;height:4px;background:var(--cell);border-radius:1px;position:relative;overflow:hidden}
+  .band-cells i b{display:block;height:100%;background:var(--accent)}
+  .band-fresh{margin-left:auto;font-size:11px;color:var(--ink2);white-space:nowrap;display:flex;align-items:center;gap:5px}
+
+  .banner-wrap{flex:none;padding:0 20px}
+  .banner{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:7px;font-size:11px;line-height:1.45;margin-top:10px}
+  .banner.amber{background:var(--notice);color:var(--noticeInk)}
+  .banner.red{background:var(--danger);color:var(--dangerInk)}
+  .banner.grey{background:var(--inset);color:var(--ink2)}
+  .banner .ico{margin-top:1px}
+  .banner-text{min-width:0;flex:1}
+  .banner-actions{display:flex;align-items:center;gap:10px;flex:none;flex-wrap:wrap}
+  .banner-actions button,.banner-actions a{display:inline-flex;align-items:center;min-height:24px;font-size:11px;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+  .banner-actions button[disabled]{opacity:.6;text-decoration:none;cursor:default}
+
+  .view-host{flex:1;min-height:0;overflow:auto;padding:20px 22px 30px;scroll-behavior:smooth}
+  .view-host > section{min-width:0}
+  .view-host > section[hidden]{display:none!important}
+  .view-host.stacked > section{max-width:780px;margin:0 auto;padding:22px 0 26px;border-top:.5px solid var(--sep)}
+  .view-host.stacked > section:first-of-type{border-top:0;padding-top:2px}
+  .view-host:not(.stacked) > section{animation:fadein .16s ease-out}
+  @keyframes fadein{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    .view-host{scroll-behavior:auto}
+    .view-host > section{animation:none!important}
+    .spinner{animation:none}
+  }
+
+  .view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+  .view-sub{margin-top:3px;font-size:11px;line-height:1.4;color:var(--ink2);max-width:62ch}
+  .head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .seg{display:flex;background:var(--seg);border-radius:7px;padding:2px;gap:2px}
+  .seg button{min-height:26px;font-size:11px;padding:4px 9px;border-radius:5px;color:var(--ink);border:.5px solid transparent}
+  .seg button[aria-pressed="true"]{background:var(--segActive);color:var(--ink);border-color:var(--sep)}
+
+  /* Overview */
+  .windows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep)}
+  .wmeter{padding:14px 16px 15px;min-width:0}
+  .wmeter+.wmeter{border-left:.5px solid var(--sep)}
+  .wmeter:first-child{padding-left:0}
+  .wmeter:last-child{padding-right:0}
+  .wlabel{font-size:11px;font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:5px}
+  .wvalue{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:4px}
+  .wvalue span{font-size:11px;font-weight:400;color:var(--ink2);margin-left:2px;letter-spacing:0}
+  .wreset{font-size:11px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
+  .cells{display:flex;gap:2px;height:14px;margin-top:9px}
+  .cells i{flex:1;background:var(--cell);border-radius:1px;position:relative;overflow:hidden}
+  .cells i b{display:block;height:100%;width:100%;background:var(--accent);border-radius:1px}
+  .cells i.p b{width:50%}
+  .cells i.proj{background:rgba(255,149,0,.18);outline:1px solid var(--noticeInk);outline-offset:-1px}
+  .meter-unavailable{margin-top:16px;padding:14px 0;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep);font-size:12px;line-height:1.45;color:var(--ink2);max-width:58ch}
+
+  .forecast-strip{margin-top:16px;padding:12px 14px;background:var(--inset);border-radius:7px}
+  .fs-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .fs-title{font-size:11px;font-weight:600;color:var(--ink2)}
+  .fs-conf{font-size:11px;color:var(--ink2)}
+  .fs-line{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:3px}
+  .fs-value{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .fs-at{font-size:12px;color:var(--ink2)}
+  .fs-verdict{margin-top:4px;font-size:12px;line-height:1.45;max-width:56ch}
+  .fs-link{display:inline-flex;align-items:center;gap:4px;min-height:24px;margin-top:5px;font-size:11px;font-weight:500;color:var(--link);text-decoration:none}
+  .fs-link:hover{text-decoration:underline}
+  .fs-link .ico{width:11px;height:11px}
+  .fs-warm{font-size:12px;line-height:1.45;color:var(--ink2);margin-top:4px;max-width:56ch}
+  .fs-warm b{color:var(--ink);font-weight:500}
+
+  .jumps{margin-top:18px}
+  .jump{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:9px 10px;margin:0 -10px;border-radius:7px;text-align:left}
+  .jump:hover{background:var(--hover)}
+  .jump+.jump{border-top:.5px solid var(--sep);border-radius:0 0 7px 7px}
+  .jump-main{min-width:0}
+  .jump-name{display:block;font-size:12px;font-weight:500}
+  .jump-desc{display:block;font-size:11px;color:var(--ink2);margin-top:1px;line-height:1.4}
+  .jump .ico{color:var(--ink3);width:12px;height:12px}
+
+  /* History */
+  .totals{margin-top:12px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .totals b{color:var(--ink);font-weight:500}
+  .charts{margin-top:12px;outline:none}
+  .panel{height:96px;display:flex;flex-direction:column}
+  .panel+.panel{margin-top:10px}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--ink2);height:17px;flex:none}
+  .panel-head .lbl{font-weight:500;color:var(--ink)}
+  .plot{position:relative;flex:1;display:flex;align-items:flex-end;border-bottom:.5px solid var(--sep)}
+  .slots{display:flex;align-items:flex-end;width:100%;height:100%}
+  .slot{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;padding:0 1px}
+  .bar{width:100%;max-width:18px;min-height:3px;background:var(--accent);border-radius:1px 1px 0 0}
+  .slot.today .bar{border-top:1px dashed var(--ink2)}
+  .slot.missing .bar{display:none}
+  .slot.missing::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:0;border-left:1px dashed var(--ink3);opacity:.5}
+  .slot.selected{background:var(--selected);border-radius:2px 2px 0 0}
+  .axis{position:relative;height:16px;margin-top:5px}
+  .axis span{position:absolute;top:0;font-size:11px;color:var(--ink2);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .axis span.first{transform:none}
+  .axis span.last{transform:translateX(-100%)}
+  .note{margin-top:3px;font-size:11px;line-height:1.4;color:var(--ink2)}
+  .day-detail{margin-top:11px;padding-top:9px;border-top:.5px solid var(--sep);min-height:52px}
+  .day-title{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .day-title span{font-size:11px;font-weight:400;color:var(--ink2);margin-left:6px;letter-spacing:0}
+  .day-metrics{display:flex;flex-wrap:wrap;margin-top:2px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .day-metrics span+span::before{content:"·";color:var(--ink3);margin:0 8px}
+  .day-metrics b{color:var(--ink);font-weight:500}
+  .day-models{margin-top:3px;font-size:11px;color:var(--ink2);line-height:1.45}
+  .details{margin-top:5px}
+  .details summary{display:inline-flex;align-items:center;gap:5px;min-height:28px;font-size:11px;color:var(--ink2);cursor:pointer;list-style:none}
+  .details summary::-webkit-details-marker{display:none}
+  .details summary::before{content:"+";width:9px;text-align:center;font-size:12px;line-height:1}
+  .details[open] summary::before{content:"−"}
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:5px 0;border-bottom:.5px solid var(--sep);color:var(--ink2)}
+  th:first-child,td:first-child{text-align:left;color:var(--ink)}
+  th{font-weight:400;color:var(--ink2);white-space:nowrap}
+
+  /* Models */
+  .models-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .search{display:flex;align-items:center;gap:5px;height:26px;background:var(--seg);border:.5px solid transparent;border-radius:7px;padding:0 7px;min-width:150px;flex:1;max-width:230px}
+  .search:focus-within{border-color:var(--accent);background:var(--surface)}
+  .search .ico{width:12px;height:12px;color:var(--ink2)}
+  .search input{border:0;background:transparent;font-size:11px;min-width:0;flex:1;color:var(--ink);outline:none}
+  .models-toolbar select{height:26px;font-size:11px;background:var(--seg);border:.5px solid transparent;border-radius:7px;padding:0 6px;color:var(--ink)}
+  .check{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink)}
+  .check input{accent-color:var(--fill);width:13px;height:13px}
+  .models-meta{margin-top:9px;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .models-meta b{color:var(--ink);font-weight:500}
+  .models-body{display:flex;align-items:flex-start;gap:16px;margin-top:8px;min-width:0}
+  .models-table-wrap{flex:1;min-width:0}
+  .models-table{width:100%;border-collapse:collapse}
+  .models-table th{font-size:11px;font-weight:400;color:var(--ink2);padding:6px 7px;border-bottom:.5px solid var(--sep);cursor:pointer;white-space:nowrap}
+  .models-table th[aria-sort="descending"],.models-table th[aria-sort="ascending"]{color:var(--ink)}
+  .models-table th .sort{font-size:9px;margin-left:3px;color:var(--ink2)}
+  .models-table td{padding:7px;border-bottom:.5px solid var(--sep);font-size:12px;color:var(--ink);vertical-align:middle}
+  .models-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .models-table tbody tr[data-id]{cursor:pointer}
+  .models-table tbody tr[data-id]:hover{background:var(--hover)}
+  .models-table tbody tr[data-id][aria-selected="true"]{background:var(--selected)}
+  .model-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .model-sub{font-size:11px;color:var(--ink2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .free-tag{font-size:11px;font-weight:600;color:var(--ink2);border:.5px solid var(--sep);border-radius:999px;padding:0 5px;margin-left:5px;vertical-align:1px}
+  .share-cell{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+  .sharebar{width:42px;height:4px;background:var(--cell);border-radius:1px;overflow:hidden;flex:none}
+  .sharebar i{display:block;height:100%;background:var(--accent)}
+  .group-row td{background:var(--inset);font-size:11px;font-weight:600;color:var(--ink2);padding:5px 7px}
+  .models-empty{padding:22px 4px;font-size:12px;line-height:1.45;color:var(--ink2);max-width:48ch}
+  .models-empty b{display:block;color:var(--ink);font-weight:600;font-size:13px;margin-bottom:3px}
+  .clear-btn{display:inline-flex;align-items:center;min-height:26px;margin-top:8px;font-size:11px;font-weight:500;color:var(--link);text-decoration:underline;text-underline-offset:2px}
+  .footnote{margin-top:7px;font-size:11px;line-height:1.45;color:var(--ink2);max-width:62ch}
+
+  .model-detail{width:248px;flex:none;border-left:.5px solid var(--sep);padding-left:16px;min-width:0}
+  .md-name{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+  .md-sub{font-size:11px;color:var(--ink2);margin-top:1px}
+  .md-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:11px}
+  .md-stat span{display:block;font-size:11px;color:var(--ink2)}
+  .md-stat b{display:block;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:1px}
+  .md-section{margin-top:13px}
+  .md-label{font-size:11px;font-weight:600;color:var(--ink2);display:flex;justify-content:space-between;gap:8px}
+  .md-label span{font-weight:400}
+  .trend{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:5px;border-bottom:.5px solid var(--sep)}
+  .trend i{flex:1;background:var(--accent);border-radius:1px 1px 0 0;min-height:2px;opacity:.85}
+  .trend i.missing{background:transparent;border:1px solid var(--ink3);height:3px!important;min-height:3px;border-radius:1px}
+  .trend i.today{border-top:1px dashed var(--ink2)}
+  .mixbar{display:flex;height:6px;border-radius:1px;overflow:hidden;margin-top:5px;background:var(--cell)}
+  .mixbar i.in{background:var(--accent)}
+  .mixbar i.out{background:var(--ink3)}
+  .mixlegend{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);margin-top:3px;font-variant-numeric:tabular-nums}
+  .md-list{margin-top:10px;font-size:11px;line-height:1.55;color:var(--ink2)}
+  .md-list div{display:flex;justify-content:space-between;gap:10px}
+  .md-list b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+  .md-foot{margin-top:10px;font-size:11px;line-height:1.45;color:var(--ink2)}
+
+  /* Forecast */
+  .fc-hero{margin-top:14px}
+  .fc-label{font-size:11px;color:var(--ink2)}
+  .fc-line{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:1px}
+  .fc-value{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .fc-at{font-size:12px;color:var(--ink2)}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink2);background:var(--inset);border-radius:999px;padding:3px 8px;white-space:nowrap;flex:none}
+  .fc-verdict{margin-top:5px;font-size:12px;line-height:1.45;max-width:58ch}
+  .fc-chart{margin-top:12px}
+  .fc-chart svg{display:block;width:100%;height:auto}
+  .fc-grid{stroke:var(--sep);stroke-width:.75;shape-rendering:crispEdges}
+  .fc-obs{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  .fc-proj{fill:none;stroke:var(--noticeInk);stroke-width:1.5;stroke-dasharray:4 4;stroke-linecap:round}
+  .fc-band{fill:rgba(255,149,0,.12);stroke:none}
+  .fc-today{stroke:var(--ink3);stroke-width:1;stroke-dasharray:3 3}
+  .fc-reset{stroke:var(--sep);stroke-width:.75}
+  .fc-txt{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;font-size:11px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+  .fc-txt-ink{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;font-size:11px;fill:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .fc-meta{margin-top:4px;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .method{margin-top:12px;padding:10px 12px;background:var(--inset);border-radius:7px;font-size:11px;line-height:1.5;color:var(--ink2)}
+  .method p+p{margin-top:5px}
+  .method b{color:var(--ink);font-weight:600}
+  .fc-paused{margin-top:16px;padding:14px;background:var(--inset);border-radius:7px;font-size:12px;line-height:1.45;color:var(--ink2);max-width:60ch}
+  .fc-paused b{display:block;color:var(--ink);font-weight:600;font-size:13px;margin-bottom:3px}
+
+  /* Section blocks */
+  .state-block{margin-top:12px;padding:14px;background:var(--inset);border-radius:7px;max-width:62ch}
+  .state-block h2{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .state-block p{margin-top:4px;font-size:12px;line-height:1.45;color:var(--ink2)}
+  .state-block .primary{display:inline-flex;align-items:center;justify-content:center;min-height:28px;margin-top:10px;background:var(--fill);color:#fff;border-radius:7px;padding:6px 14px;font-size:12px;font-weight:500}
+  .state-block .primary:hover{filter:brightness(1.08)}
+  .quiet-unavailable{margin-top:14px;padding:16px 0;border-top:.5px solid var(--sep);border-bottom:.5px solid var(--sep);font-size:12px;line-height:1.45;color:var(--ink2);max-width:58ch}
+  .quiet-unavailable b{display:block;color:var(--ink);font-weight:600;font-size:13px;margin-bottom:2px}
+
+  /* Settings window */
+  .settings-window{
+    position:absolute;z-index:55;top:58px;left:calc(50% - 150px);width:min(540px,calc(100vw - 44px));height:392px;
+    background:var(--surface);-webkit-backdrop-filter:blur(34px) saturate(150%);backdrop-filter:blur(34px) saturate(150%);
+    border:.5px solid var(--sep);border-radius:12px;box-shadow:var(--shadow-small);
+    display:flex;flex-direction:column;overflow:hidden;animation:raise .16s ease-out;
+  }
+  @keyframes raise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.settings-window{animation:none}}
+  .settings-body{display:flex;flex:1;min-height:0}
+  .settings-side{width:166px;flex:none;background:var(--sidebar);border-right:.5px solid var(--sep);padding:8px}
+  .settings-side button{display:flex;align-items:center;width:100%;height:28px;padding:0 8px;border-radius:6px;font-size:12px;text-align:left}
+  .settings-side button[aria-current="true"]{background:var(--accent);color:#fff}
+  .settings-side button:not([aria-current="true"]):hover{background:var(--hover)}
+  .settings-pane{flex:1;padding:18px 20px;overflow:auto;min-width:0}
+  .settings-pane h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .settings-pane .pane-sub{font-size:11px;line-height:1.45;color:var(--ink2);margin-top:3px}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:.5px solid var(--sep)}
+  .setting-row:first-of-type{margin-top:8px}
+  .setting-main{min-width:0}
+  .setting-name{font-size:12px;font-weight:500}
+  .setting-note{font-size:11px;line-height:1.4;color:var(--ink2);margin-top:2px}
+  .status-line{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);margin-top:3px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:26px;padding:4px 10px;border-radius:7px;border:.5px solid var(--sep);background:var(--surface);font-size:11px;font-weight:500;white-space:nowrap;flex:none}
+  .btn:hover{background:var(--hover)}
+  .btn.danger{color:var(--bad);border-color:transparent;background:transparent;padding-left:0}
+  .btn.danger:hover{background:transparent;text-decoration:underline}
+  .settings-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--surface);font-size:11px;padding:5px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s ease}
+  .settings-toast.show{opacity:1}
+  .about-mark{width:44px;height:44px;border-radius:10px;background:var(--inset);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+  .about-mark .ico{width:22px;height:22px;color:var(--ink2)}
+
+  .caption{width:min(1020px,calc(100vw - 40px));margin:14px auto 0;font-size:11px;line-height:1.5;color:var(--ink2);text-align:center}
+  .caption b{color:var(--ink);font-weight:600}
+  .caption .tag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;color:var(--noticeInk);background:var(--notice);border-radius:999px;padding:1px 7px;margin-left:5px;vertical-align:1px}
+  .caption .proto-note{display:block;margin-top:2px;color:var(--ink3)}
+
+  @media (max-width:980px){
+    .models-body{flex-direction:column}
+    .model-detail{width:100%;border-left:0;border-top:.5px solid var(--sep);padding-left:0;padding-top:14px}
+    .trend{max-width:360px}
+  }
+  @media (max-width:880px){
+    .window{height:min(700px,calc(100vh - 150px));min-height:520px}
+    .sidebar{width:56px;padding:10px 6px}
+    .side-group{display:none}
+    .side-item{justify-content:center;padding:0}
+    .side-item span{display:none}
+    .side-foot{display:none}
+    .freshness .status-text{display:none}
+    .win-title{display:none}
+    .tab{padding:0 10px}
+    .tab span{display:none}
+  }
+  @media (max-width:640px){
+    .window{width:calc(100vw - 16px);margin-top:14px;height:calc(100vh - 130px);border-radius:10px}
+    .view-host{padding:16px 14px 24px}
+    .banner-wrap{padding:0 14px}
+    .windows{grid-template-columns:1fr}
+    .wmeter{padding:12px 0}
+    .wmeter+.wmeter{border-left:0;border-top:.5px solid var(--sep)}
+    .seg-nav button span{display:none}
+    .seg-nav button{padding:0 7px}
+    .toolbar-nav{position:static;transform:none;margin-left:4px}
+    .titlebar{flex-wrap:nowrap}
+    .lights{width:52px}
+    .caption{width:calc(100vw - 24px)}
+    .settings-window{top:40px;right:8px;left:8px;width:auto;height:calc(100% - 50px)}
+    .settings-side{width:132px}
+    .models-toolbar .search{max-width:none;flex-basis:100%}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-overview" viewBox="0 0 16 16"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx=".9"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx=".9"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx=".9"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx=".9"/></symbol>
+  <symbol id="i-history" viewBox="0 0 16 16"><path d="M2.2 13.4h11.6"/><path d="M3.6 13V8.2M6.8 13V5.4M10 13V9.4M13.2 13V4.2"/></symbol>
+  <symbol id="i-models" viewBox="0 0 16 16"><path d="M8 2.1 14 5 8 7.9 2 5Z"/><path d="M2 8.1l6 2.9 6-2.9"/><path d="M2 11.1l6 2.9 6-2.9"/></symbol>
+  <symbol id="i-forecast" viewBox="0 0 16 16"><path d="M2.2 12.4 5.6 8l2.9 2.1 5-6.2"/><path d="M10.9 3.9h2.6v2.6"/><circle cx="2.2" cy="12.4" r=".7"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.3"/><path d="m10.2 10.2 3.4 3.4"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m6 3.8 4.2 4.2L6 12.2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8"/><path d="M13.2 2.4v3.4H9.8"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 16 16"><path d="M8 2.4 14 13H2Z"/><path d="M8 6.2v3.2M8 11.4v.1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 16 16"><circle cx="5.2" cy="10.8" r="2.6"/><path d="m7.2 8.8 5.6-5.6M10.8 4.4l1.6 1.6M9.2 6l1.6 1.6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 16 16"><path d="M9.4 2.8h3.8v3.8M13.2 2.8 7.4 8.6"/><path d="M11.4 9.6v3.2H3.2V4.6h3.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.4 3.4 3.4L13 4.2"/></symbol>
+</svg>
+
+<div class="proto">
+  <div class="proto-inner">
+    <div class="toolgroup">
+      <span class="gl">Navigation</span>
+      <div class="pills" role="group" aria-label="Navigation variant">
+        <button class="pill" type="button" data-variant="sidebar" aria-pressed="false">Sidebar</button>
+        <button class="pill" type="button" data-variant="tabs" aria-pressed="false">Tabs</button>
+        <button class="pill" type="button" data-variant="segmented" aria-pressed="false">Toolbar segmented</button>
+        <button class="pill" type="button" data-variant="scroll" aria-pressed="false">Scrolling page</button>
+        <button class="pill" type="button" data-variant="band" aria-pressed="true">Sidebar + band</button>
+      </div>
+    </div>
+    <div class="toolgroup">
+      <span class="gl">State</span>
+      <select id="state-select" aria-label="Prototype data state">
+        <option value="normal">Normal</option>
+        <option value="loading">Refreshing</option>
+        <option value="stale">Stale reading</option>
+        <option value="offline">Offline</option>
+        <option value="unauthorized">401 · key rejected</option>
+        <option value="forbidden">403 · no usage access</option>
+        <option value="throttled">429 · rate limited</option>
+        <option value="partial">Partial days</option>
+        <option value="empty">No export yet</option>
+        <option value="warmup">Forecast warm-up</option>
+        <option value="noresults">No model results</option>
+      </select>
+    </div>
+    <div class="toolgroup">
+      <span class="gl">Theme</span>
+      <div class="pills" role="group" aria-label="Prototype appearance">
+        <button class="pill" type="button" data-theme-set="light" aria-pressed="true">Light</button>
+        <button class="pill" type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="stage">
+  <div class="window" id="window">
+    <div class="titlebar">
+      <div class="lights" aria-hidden="true"><span class="light r"></span><span class="light y"></span><span class="light g"></span></div>
+      <div class="win-title">GoBar</div>
+      <div class="toolbar-nav" id="toolbar-slot"></div>
+      <div class="win-tools">
+        <span class="freshness" id="freshness"><span class="dot" id="fresh-dot"></span><span class="status-text" id="fresh-text">Meter 2 min · History 2 min</span></span>
+        <button class="icon-btn" type="button" id="refresh" title="Refresh (⌘R)" aria-label="Refresh"><svg class="ico"><use href="#i-refresh"/></svg></button>
+        <button class="icon-btn" type="button" id="open-settings" title="Settings (⌘,)" aria-label="Open Settings" aria-haspopup="dialog"><svg class="ico"><use href="#i-gear"/></svg></button>
+      </div>
+    </div>
+
+    <div id="chrome-slot"></div>
+
+    <div class="window-main">
+      <aside class="sidebar" id="sidebar" aria-label="Dashboard sections">
+        <div class="side-group">Usage</div>
+        <button class="side-item" type="button" data-view="overview" aria-current="page"><svg class="ico"><use href="#i-overview"/></svg><span>Overview</span></button>
+        <button class="side-item" type="button" data-view="history"><svg class="ico"><use href="#i-history"/></svg><span>Usage history</span></button>
+        <button class="side-item" type="button" data-view="models"><svg class="ico"><use href="#i-models"/></svg><span>Models</span></button>
+        <button class="side-item" type="button" data-view="forecasts"><svg class="ico"><use href="#i-forecast"/></svg><span>Forecasts</span></button>
+        <div class="side-foot"><b>Go plan</b>30-day history</div>
+      </aside>
+
+      <div class="content-col">
+        <div id="band-slot"></div>
+        <div class="banner-wrap" id="banner-slot"></div>
+
+        <div class="view-host" id="view-host">
+          <!-- Overview -->
+          <section id="view-overview" aria-labelledby="ov-title">
+            <div class="view-head">
+              <div>
+                <h1 id="ov-title">Overview</h1>
+                <p class="view-sub">Live from the meter. History comes from your daily OpenCode export.</p>
+              </div>
+            </div>
+
+            <div id="ov-data">
+              <div class="windows" role="list">
+                <article class="wmeter" role="listitem">
+                  <div class="wlabel">5-hour window</div>
+                  <div class="wvalue tnum">34<span>%</span></div>
+                  <div class="wreset">Resets in 2 hr 14 min</div>
+                  <div class="cells" data-pct="34" aria-hidden="true"></div>
+                </article>
+                <article class="wmeter" role="listitem">
+                  <div class="wlabel">Weekly window</div>
+                  <div class="wvalue tnum">58<span>%</span></div>
+                  <div class="wreset">Resets Mon, Dec 7, 00:00 UTC</div>
+                  <div class="cells" data-pct="58" aria-hidden="true"></div>
+                </article>
+                <article class="wmeter" role="listitem">
+                  <div class="wlabel">Monthly window</div>
+                  <div class="wvalue tnum">68<span>%</span></div>
+                  <div class="wreset">Resets Sun, Dec 13, 09:00 local</div>
+                  <div class="cells" data-pct="68" aria-hidden="true"></div>
+                </article>
+              </div>
+
+              <div class="forecast-strip" id="ov-forecast">
+                <div class="fs-top"><span class="fs-title">Monthly forecast</span><span class="fs-conf">Medium confidence</span></div>
+                <div class="fs-line"><span class="fs-value tnum">82–91%</span><span class="fs-at">at reset · 8 days left</span></div>
+                <p class="fs-verdict">On pace to stay under your monthly allowance.</p>
+                <button class="fs-link" type="button" data-goto="forecasts">See the forecast <svg class="ico"><use href="#i-chevron"/></svg></button>
+              </div>
+              <div class="forecast-strip" id="ov-forecast-warm" hidden>
+                <div class="fs-top"><span class="fs-title">Monthly forecast</span></div>
+                <p class="fs-warm"><b>Learning your pace.</b> GoBar needs 3 more days of meter readings before it can show a range.</p>
+                <button class="fs-link" type="button" data-goto="forecasts">How the forecast works <svg class="ico"><use href="#i-chevron"/></svg></button>
+              </div>
+            </div>
+
+            <div class="meter-unavailable" id="ov-unavailable" hidden>
+              <b>The meter needs a working key.</b> Live allowance resumes as soon as OpenCode accepts it again. History and model usage remain available below.
+            </div>
+
+            <nav class="jumps" aria-label="Go deeper">
+              <button class="jump" type="button" data-goto="history">
+                <span class="jump-main"><span class="jump-name">Usage history</span><span class="jump-desc">30 days of requests and tokens, by local day.</span></span>
+                <svg class="ico"><use href="#i-chevron"/></svg>
+              </button>
+              <button class="jump" type="button" data-goto="models">
+                <span class="jump-main"><span class="jump-name">Models</span><span class="jump-desc"><span id="jump-models-count">11</span> models used this month, ranked by tokens.</span></span>
+                <svg class="ico"><use href="#i-chevron"/></svg>
+              </button>
+              <button class="jump" type="button" data-goto="forecasts">
+                <span class="jump-main"><span class="jump-name">Forecasts</span><span class="jump-desc">The monthly projection, the pace behind it, and the method.</span></span>
+                <svg class="ico"><use href="#i-chevron"/></svg>
+              </button>
+            </nav>
+          </section>
+
+          <!-- History -->
+          <section id="view-history" aria-labelledby="hist-title" hidden>
+            <div class="view-head">
+              <div>
+                <h1 id="hist-title">Usage history</h1>
+                <p class="view-sub">Daily requests and tokens from the usage export. The meter stays separate.</p>
+              </div>
+              <div class="head-tools">
+                <div class="seg" role="group" aria-label="History range">
+                  <button type="button" data-hrange="7" aria-pressed="false">7 days</button>
+                  <button type="button" data-hrange="30" aria-pressed="true">30 days</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="hist-data">
+              <p class="totals" id="hist-totals"></p>
+              <div class="charts" id="hist-charts" tabindex="0" role="group" aria-label="Daily usage charts. Use left and right arrow keys to move between days.">
+                <div class="panel">
+                  <div class="panel-head"><span class="lbl">Requests</span><span id="req-peak"></span></div>
+                  <div class="plot"><div class="slots" id="req-slots"></div></div>
+                </div>
+                <div class="panel">
+                  <div class="panel-head"><span class="lbl">Tokens</span><span id="tok-peak"></span></div>
+                  <div class="plot"><div class="slots" id="tok-slots"></div></div>
+                </div>
+              </div>
+              <div class="axis" id="hist-axis"></div>
+              <div class="day-detail" id="day-detail" aria-live="polite"></div>
+              <p class="note">Days are local. OpenCode reports by UTC day, so a day can include a little of its neighbor.</p>
+              <p class="note" id="hist-gaps" hidden></p>
+              <details class="details">
+                <summary>Show as a table</summary>
+                <div class="table-scroll">
+                  <table>
+                    <thead><tr><th>Date</th><th>Requests</th><th>Tokens</th><th>List price</th></tr></thead>
+                    <tbody id="hist-table"></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+
+            <div class="state-block" id="hist-empty" hidden>
+              <h2>No usage history yet</h2>
+              <p>No export has succeeded for this account. The first one usually appears within a minute. Your meter keeps working.</p>
+              <button class="primary" type="button" data-retry>Refresh</button>
+            </div>
+          </section>
+
+          <!-- Models -->
+          <section id="view-models" aria-labelledby="models-title" hidden>
+            <div class="view-head">
+              <div>
+                <h1 id="models-title">Models</h1>
+                <p class="view-sub">Where the tokens went, by model. Ranked, filtered, and compared on the same record metrics.</p>
+              </div>
+              <div class="head-tools">
+                <div class="seg" role="group" aria-label="Models range">
+                  <button type="button" data-mrange="7" aria-pressed="false">7 days</button>
+                  <button type="button" data-mrange="30" aria-pressed="true">30 days</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="models-data">
+              <div class="models-toolbar">
+                <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="model-search" type="search" placeholder="Search models" aria-label="Search models"></label>
+                <select id="family-filter" aria-label="Filter by family"><option value="all">All families</option></select>
+                <label class="check"><input type="checkbox" id="free-only"> Free only</label>
+                <select id="group-by" aria-label="Group models">
+                  <option value="none">No grouping</option>
+                  <option value="family">Group by family</option>
+                  <option value="free">Group by free / paid</option>
+                </select>
+              </div>
+              <p class="models-meta" id="models-meta"></p>
+              <div class="models-body">
+                <div class="models-table-wrap">
+                  <table class="models-table" id="models-table">
+                    <thead><tr>
+                      <th scope="col" data-sort="name">Model</th>
+                      <th scope="col" data-sort="req" class="num">Requests</th>
+                      <th scope="col" data-sort="tok" class="num">Tokens</th>
+                      <th scope="col" data-sort="share" class="num">Share</th>
+                      <th scope="col" data-sort="price" class="num">List price</th>
+                    </tr></thead>
+                    <tbody id="models-body"></tbody>
+                  </table>
+                  <div class="models-empty" id="models-empty" hidden>
+                    <b>No models match</b>
+                    <span id="models-empty-copy">Try a different search or clear the filters.</span>
+                    <button class="clear-btn" type="button" id="clear-filters">Clear filters</button>
+                  </div>
+                  <p class="footnote">Share is of recorded tokens, not allowance. List price is what these tokens would cost at published rates, not what you were charged.</p>
+                </div>
+                <aside class="model-detail" id="model-detail" aria-live="polite" aria-label="Selected model"></aside>
+              </div>
+            </div>
+
+            <div class="state-block" id="models-empty-state" hidden>
+              <h2>No model usage yet</h2>
+              <p>Model usage comes from the daily export. Your meter keeps working, and the first export usually appears within a minute.</p>
+              <button class="primary" type="button" data-retry>Refresh</button>
+            </div>
+          </section>
+
+          <!-- Forecasts -->
+          <section id="view-forecasts" aria-labelledby="fc-title" hidden>
+            <div class="view-head">
+              <div>
+                <h1 id="fc-title">Forecasts</h1>
+                <p class="view-sub">The monthly projection, built only from GoBar's own meter readings.</p>
+              </div>
+            </div>
+
+            <div id="fc-data">
+              <div class="fc-hero">
+                <div class="fc-label">Projected at reset</div>
+                <div class="fc-line"><span class="fc-value tnum">82–91%</span><span class="chip">Medium confidence</span><span class="fc-at">Sun, Dec 13 · 8 days left</span></div>
+                <p class="fc-verdict">On pace to stay under your monthly allowance. The range is wide because the last week varied by about two points per day.</p>
+              </div>
+              <div class="fc-chart" id="fc-chart"></div>
+              <p class="fc-meta">21 readings over 22 days · last read 2 min ago · observed pace 2.3 points per day</p>
+              <div class="method">
+                <p><b>What this uses.</b> Only the monthly meter percentage and its reset time. The export and its list prices never enter the forecast.</p>
+                <p><b>Why a range.</b> The low and high ends come from your slowest and fastest recent daily pace. Medium confidence means the last seven days moved by roughly ±2 points per day.</p>
+                <p><b>What it is not.</b> Not a time-to-limit date and not a promise. At 4.0 points per day, the projection would reach 100% before reset. GoBar will say that instead of naming a day.</p>
+              </div>
+            </div>
+
+            <div class="fc-paused" id="fc-warm" hidden>
+              <b>Not enough readings yet</b>
+              GoBar needs three more days of meter readings that show an increase. The meter and history keep working; only the projection waits.
+            </div>
+            <div class="fc-paused" id="fc-blocked" hidden>
+              <b>Forecast paused</b>
+              The forecast reads the meter. It resumes when OpenCode accepts the key again. Your last range is not shown as current.
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Separate Settings window -->
+    <div class="settings-window" id="settings" role="dialog" aria-modal="false" aria-labelledby="settings-title" hidden>
+      <div class="titlebar">
+        <div class="lights"><button class="light r button" type="button" id="close-settings" aria-label="Close Settings"></button><span class="light y"></span><span class="light g"></span></div>
+        <div class="win-title" id="settings-title">Settings</div>
+        <div class="win-tools"><span class="freshness">⌘,</span></div>
+      </div>
+      <div class="settings-body">
+        <nav class="settings-side" aria-label="Settings panes">
+          <button type="button" data-pane="connection" aria-current="true">Connection</button>
+          <button type="button" data-pane="data">Data</button>
+          <button type="button" data-pane="about">About</button>
+        </nav>
+        <div class="settings-pane" id="settings-pane"></div>
+      </div>
+      <div class="settings-toast" id="settings-toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <p class="caption" id="caption"><b>Sidebar + live meter band</b> — the three windows stay visible while you work in history, models, or forecasts.<span class="tag">Recommended</span><span class="proto-note">Prototype for issue #14 · sample data · the Models view is identical across variants.</span></p>
+</main>
+
+<div class="sr" id="sr-status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Sample data, shaped like the real export ---------- */
+
+  var DAY_FACTORS = [0.62,0.74,0.81,0.66,0.92,1.08,1.02,0.71,0.83,0.96,0.88,0.64,0.78,0.91,1.14,1.22,0.97,0.82,0.76,0.88,1.05,1.31,0.94,0.79,0.86,1.02,1.18,0.73,0.81,0.58];
+  var MISSING = { 8: true, 16: true };
+  var TODAY_INDEX = 29;
+
+  var MODEL_DEFS = [
+    { id:'gpt-5.6-luna', name:'GPT-5.6 Luna', family:'GPT Luna', inP:0.20, outP:1.20, req:6820, tok:7400000, inShare:0.80, context:1050000, free:false },
+    { id:'deepseek-v4.1-flash', name:'DeepSeek V4.1 Flash', family:'DeepSeek', inP:0.15, outP:0.60, req:5410, tok:8900000, inShare:0.83, context:1000000, free:false },
+    { id:'glm-5.3', name:'GLM-5.3', family:'GLM', inP:1.40, outP:4.40, req:3940, tok:4200000, inShare:0.78, context:1000000, free:false },
+    { id:'kimi-k3', name:'Kimi K3', family:'Kimi', inP:3.00, outP:15.00, req:1280, tok:2600000, inShare:0.77, context:1048576, free:false },
+    { id:'qwen3.8-max', name:'Qwen3.8 Max', family:'Qwen', inP:2.00, outP:6.00, req:2310, tok:3100000, inShare:0.79, context:1000000, free:false },
+    { id:'claude-haiku-5-5', name:'Claude Haiku 5.5', family:'Claude', inP:0.10, outP:0.50, req:2760, tok:2400000, inShare:0.82, context:1000000, free:false },
+    { id:'grok-4.7', name:'Grok 4.7', family:'Grok', inP:2.00, outP:6.00, req:940, tok:1500000, inShare:0.80, context:500000, free:false },
+    { id:'minimax-m3', name:'MiniMax-M3', family:'MiniMax', inP:0.30, outP:1.20, req:1860, tok:1800000, inShare:0.81, context:1000000, free:false },
+    { id:'hy4', name:'Hy4', family:'Hy', inP:0.834, outP:2.501, req:710, tok:1100000, inShare:0.78, context:1048576, free:false },
+    { id:'gemini-4-argon', name:'Gemini 4 Argon', family:'Gemini', inP:4.00, outP:20.00, req:390, tok:900000, inShare:0.75, context:1048576, free:false },
+    { id:'beam-contributor', name:'Beam Contributor', family:'Contributor', inP:0, outP:0, req:1120, tok:1300000, inShare:0.80, context:1048576, free:true }
+  ];
+
+  function seeded(n) {
+    var x = Math.sin(n * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  var days = DAY_FACTORS.map(function (f, i) {
+    return { date: new Date(2026, 10, 6 + i, 12, 0, 0), models: {}, req: 0, tok: 0, price: 0 };
+  });
+
+  MODEL_DEFS.forEach(function (m, mi) {
+    m.daily = [];
+    m.totalReq = 0; m.totalTok = 0; m.totalPrice = 0;
+    days.forEach(function (day, i) {
+      var f = DAY_FACTORS[i];
+      var w1 = 0.90 + seeded(i * 3.1 + mi * 11.7) * 0.20;
+      var w2 = 0.90 + seeded(i * 5.7 + mi * 3.3 + 9) * 0.20;
+      var r = Math.max(1, Math.round(m.req / 30 * f * w1));
+      var t = Math.max(600, Math.round(m.tok / 30 * f * w2));
+      var price = (t * m.inShare) / 1e6 * m.inP + (t * (1 - m.inShare)) / 1e6 * m.outP;
+      var rec = { r: r, t: t, price: price };
+      m.daily.push(rec);
+      day.models[m.id] = rec;
+      day.req += r; day.tok += t; day.price += price;
+      m.totalReq += r; m.totalTok += t; m.totalPrice += price;
+    });
+  });
+
+  var MODELS = MODEL_DEFS;
+
+  var state = {
+    variant: 'band',
+    view: 'overview',
+    dataState: 'normal',
+    theme: 'light',
+    hRange: 30,
+    mRange: 30,
+    sort: { key: 'tok', dir: 'desc' },
+    group: 'none',
+    family: 'all',
+    freeOnly: false,
+    query: '',
+    selectedModel: 'gpt-5.6-luna',
+    selectedDay: TODAY_INDEX,
+    settingsPane: 'connection',
+    settingsOpen: false
+  };
+
+  /* ---------- Tiny helpers ---------- */
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtInt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function fmtTokens(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return Math.round(n / 1e3) + 'K';
+    return String(Math.round(n));
+  }
+  function fmtContext(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(2).replace(/0$/, '') + 'M';
+    return Math.round(n / 1e3) + 'K';
+  }
+  function fmtPrice(n) {
+    if (n === 0) return '$0';
+    return '$' + n.toFixed(2);
+  }
+  function fmtPriceLong(n) { return '$' + n.toFixed(2); }
+  function fmtDay(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function fmtLong(d) { return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); }
+  function missing(i) { return state.dataState === 'partial' && !!MISSING[i]; }
+  function missingCount(n) {
+    var count = 0;
+    for (var i = Math.max(0, days.length - n); i < days.length; i++) if (missing(i)) count++;
+    return count;
+  }
+  function activeIndices(n) {
+    var out = [];
+    var start = days.length - n;
+    for (var i = start; i < days.length; i++) if (!missing(i)) out.push(i);
+    return out;
+  }
+  function statsFor(m, n) {
+    var start = days.length - n, req = 0, tok = 0, price = 0, used = 0;
+    for (var i = start; i < days.length; i++) {
+      if (missing(i)) continue;
+      var d = m.daily[i];
+      req += d.r; tok += d.t; price += d.price;
+      if (d.r > 0) used++;
+    }
+    return { req: req, tok: tok, price: price, used: used };
+  }
+  function totalTokensFor(n) {
+    return MODELS.reduce(function (s, m) { return s + statsFor(m, n).tok; }, 0);
+  }
+  function totalPriceFor(n) {
+    return MODELS.reduce(function (s, m) { return s + statsFor(m, n).price; }, 0);
+  }
+  function totalReqFor(n) {
+    return MODELS.reduce(function (s, m) { return s + statsFor(m, n).req; }, 0);
+  }
+
+  /* ---------- Theme ---------- */
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-set') === theme));
+    });
+  }
+
+  /* ---------- Navigation chrome ---------- */
+
+  var NAV = [
+    { id: 'overview', label: 'Overview', icon: 'i-overview' },
+    { id: 'history', label: 'Usage history', icon: 'i-history' },
+    { id: 'models', label: 'Models', icon: 'i-models' },
+    { id: 'forecasts', label: 'Forecasts', icon: 'i-forecast' }
+  ];
+
+  var CAPTIONS = {
+    sidebar: '<b>Sidebar</b> — native source list, four peer sections, collapsible, ⌘1–4.',
+    tabs: '<b>Tabs</b> — a classic tab view. It reads as a preferences pane and takes the top edge from the toolbar.',
+    segmented: '<b>Toolbar segmented</b> — compact for four peers, but no grouping or counts and weaker orientation.',
+    scroll: '<b>Single scrolling page</b> — one long page with jump anchors. Orientation and per-source freshness both blur.',
+    band: '<b>Sidebar + live meter band</b> — the three windows stay visible while you work in history, models, or forecasts.<span class="tag">Recommended</span>'
+  };
+
+  function navMarkup(kind) {
+    if (kind === 'tabs') {
+      return '<div class="tabbar" role="tablist" aria-label="Dashboard sections">' + NAV.map(function (n) {
+        return '<button class="tab" type="button" role="tab" aria-selected="false" data-view="' + n.id + '"><svg class="ico"><use href="#' + n.icon + '"/></svg><span>' + n.label + '</span></button>';
+      }).join('') + '</div>';
+    }
+    if (kind === 'segmented') {
+      return '<div class="seg-nav" role="group" aria-label="Dashboard sections">' + NAV.map(function (n) {
+        return '<button type="button" data-view="' + n.id + '"><svg class="ico"><use href="#' + n.icon + '"/></svg><span>' + n.label + '</span></button>';
+      }).join('') + '</div>';
+    }
+    if (kind === 'scroll') {
+      return '<div class="anchorbar" role="navigation" aria-label="Jump to section">' + NAV.map(function (n) {
+        return '<button class="anchor" type="button" data-anchor="' + n.id + '">' + n.label + '</button>';
+      }).join('') + '</div>';
+    }
+    return '';
+  }
+
+  function renderChrome() {
+    var kind = state.variant;
+    $('sidebar').hidden = kind === 'tabs' || kind === 'segmented' || kind === 'scroll';
+    $('chrome-slot').innerHTML = (kind === 'tabs' || kind === 'scroll') ? navMarkup(kind) : '';
+    $('toolbar-slot').innerHTML = kind === 'segmented' ? navMarkup(kind) : '';
+    $('band-slot').innerHTML = kind === 'band' ? bandMarkup() : '';
+    $('freshness').hidden = kind === 'band';
+    $('caption').innerHTML = CAPTIONS[kind] + '<span class="proto-note">Prototype for issue #14 · sample data · the Models view is identical across variants.</span>';
+    syncNav();
+  }
+
+  function bandMarkup() {
+    var blocked = state.dataState === 'unauthorized' || state.dataState === 'forbidden';
+    var dot = blocked ? 'red' : (state.dataState === 'stale' || state.dataState === 'throttled' ? 'amber' : (state.dataState === 'offline' || state.dataState === 'loading' ? 'grey' : ''));
+    var freshText = blocked ? 'Meter unavailable · History 2 min' :
+      (state.dataState === 'loading' ? 'Checking…' :
+      (state.dataState === 'empty' ? 'Meter 2 min · No history yet' :
+      (state.dataState === 'stale' ? 'Meter 3 hr · History 3 hr' :
+      (state.dataState === 'offline' ? 'Offline · 2:14 PM' :
+      (state.dataState === 'throttled' ? 'Rate limited' : 'Meter 2 min · History 2 min')))));
+    var values = blocked ? ['—','—','—'] : ['34%','58%','68%'];
+    var pcts = blocked ? [0,0,0] : [34,58,68];
+    var labels = ['5 hr','Week','Month'];
+    var items = labels.map(function (l, i) {
+      return '<div class="band-item"><span class="band-label">' + l + '</span><span class="band-value tnum">' + values[i] + '</span>' + miniCells(pcts[i], blocked) + '</div>';
+    }).join('');
+    var statusIcon = state.dataState === 'loading'
+      ? '<span class="spinner"></span>'
+      : '<span class="dot ' + dot + '"></span>';
+    return '<div class="band" role="group" aria-label="Allowance windows">' + items +
+      '<span class="band-fresh">' + statusIcon + freshText + '</span>' +
+    '</div>';
+  }
+
+  function miniCells(pct, blocked) {
+    var full = Math.floor(pct / 5);
+    var rem = pct % 5;
+    var out = '<span class="band-cells" aria-hidden="true">';
+    for (var i = 0; i < 20; i++) {
+      if (blocked) out += '<i></i>';
+      else if (i < full) out += '<i><b></b></i>';
+      else if (i === full && rem) out += '<i><b style="width:' + (rem / 5 * 100) + '%"></b></i>';
+      else out += '<i></i>';
+    }
+    return out + '</span>';
+  }
+
+  function syncNav() {
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      var active = b.getAttribute('data-view') === state.view;
+      if (b.classList.contains('side-item') || b.classList.contains('tab')) {
+        if (active) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+        if (b.classList.contains('tab')) b.setAttribute('aria-selected', String(active));
+      }
+    });
+    document.querySelectorAll('.seg-nav button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === state.view));
+    });
+    document.querySelectorAll('[data-anchor]').forEach(function (b) {
+      b.setAttribute('aria-current', String(b.getAttribute('data-anchor') === state.view));
+    });
+  }
+
+  function setVariant(v) {
+    var wasScroll = state.variant === 'scroll';
+    state.variant = v;
+    if (v === 'scroll' && !wasScroll) state.view = 'overview';
+    document.querySelectorAll('[data-variant]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-variant') === v));
+    });
+    renderChrome();
+    applyLayout();
+    closeSettings();
+    announce('Navigation variant: ' + v + '.');
+  }
+
+  function applyLayout() {
+    var stacked = state.variant === 'scroll';
+    var host = $('view-host');
+    host.classList.toggle('stacked', stacked);
+    NAV.forEach(function (n) {
+      var section = $('view-' + n.id);
+      section.hidden = stacked ? false : n.id !== state.view;
+    });
+    if (!stacked) host.scrollTop = 0;
+    else scrollToView(state.view, false);
+  }
+
+  function setView(v, opts) {
+    opts = opts || {};
+    state.view = v;
+    if (state.variant === 'scroll') {
+      NAV.forEach(function (n) { $('view-' + n.id).hidden = false; });
+      scrollToView(v, true);
+    } else {
+      NAV.forEach(function (n) { $('view-' + n.id).hidden = n.id !== v; });
+      $('view-host').scrollTop = 0;
+    }
+    syncNav();
+    if (!opts.silent) announce(v);
+  }
+
+  function scrollToView(v, smooth) {
+    var host = $('view-host');
+    var section = $('view-' + v);
+    if (!section || section.hidden) return;
+    var top = section.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop - 2;
+    host.scrollTo({ top: Math.max(0, top), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+  }
+
+  function announce(msg) {
+    $('sr-status').textContent = msg;
+  }
+
+  /* ---------- Meters and overview ---------- */
+
+  function renderCells() {
+    document.querySelectorAll('.cells').forEach(function (rail) {
+      var pct = Number(rail.getAttribute('data-pct'));
+      var full = Math.floor(pct / 5);
+      var rem = pct % 5;
+      var html = '';
+      for (var i = 0; i < 20; i++) {
+        if (i < full) html += '<i><b></b></i>';
+        else if (i === full && rem) html += '<i class="p"><b style="width:' + (rem / 5 * 100) + '%"></b></i>';
+        else html += '<i></i>';
+      }
+      rail.innerHTML = html;
+    });
+  }
+
+  function applyOverviewState() {
+    var blocked = state.dataState === 'unauthorized' || state.dataState === 'forbidden';
+    var warm = state.dataState === 'warmup';
+    $('ov-data').hidden = blocked;
+    $('ov-unavailable').hidden = !blocked;
+    $('ov-forecast').hidden = warm;
+    $('ov-forecast-warm').hidden = !warm;
+    $('jump-models-count').textContent = String(MODELS.length);
+  }
+
+  /* ---------- History ---------- */
+
+  function currentRangeDays() {
+    return days.slice(days.length - state.hRange);
+  }
+
+  function slotMarkup(kind, values, max, selectedRel) {
+    var html = '';
+    values.forEach(function (v, i) {
+      var abs = days.length - values.length + i;
+      var pct = max ? Math.max(0, Math.round(v / max * 100)) : 0;
+      var cls = 'slot';
+      if (missing(abs)) cls += ' missing';
+      else if (abs === TODAY_INDEX) cls += ' today';
+      if (i === selectedRel) cls += ' selected';
+      var label = fmtDay(days[abs].date) + ': ' + (missing(abs) ? 'no records' : (kind === 'tokens' ? fmtTokens(v) + ' tokens' : fmtInt(v) + ' requests'));
+      html += '<button class="' + cls + '" type="button" tabindex="' + (i === selectedRel ? '0' : '-1') + '" data-day="' + abs + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+        '<span class="bar" style="height:' + (missing(abs) ? 0 : Math.max(4, pct)) + '%"></span></button>';
+    });
+    return html;
+  }
+
+  function renderHistory() {
+    var range = currentRangeDays();
+    var startAbs = days.length - range.length;
+    var selRel = Math.max(0, Math.min(range.length - 1, state.selectedDay - startAbs));
+    state.selectedDay = startAbs + selRel;
+
+    var totalReq = 0, totalTok = 0, totalPrice = 0, daysWith = 0;
+    range.forEach(function (d, i) {
+      var abs = startAbs + i;
+      if (missing(abs)) return;
+      totalReq += d.req; totalTok += d.tok; totalPrice += d.price;
+      if (d.req > 0) daysWith++;
+    });
+    $('hist-totals').innerHTML = '<b>' + fmtInt(totalReq) + '</b> requests · <b>' + fmtTokens(totalTok) + '</b> tokens · <b>' + fmtPriceLong(totalPrice) + '</b> list price · ' + daysWith + ' of ' + range.length + ' days with records';
+
+    var maxReq = Math.max.apply(null, range.map(function (d, i) { return missing(startAbs + i) ? 0 : d.req; }));
+    var maxTok = Math.max.apply(null, range.map(function (d, i) { return missing(startAbs + i) ? 0 : d.tok; }));
+    $('req-slots').innerHTML = slotMarkup('requests', range.map(function (d) { return d.req; }), maxReq, selRel);
+    $('tok-slots').innerHTML = slotMarkup('tokens', range.map(function (d) { return d.tok; }), maxTok, selRel);
+    $('req-peak').textContent = 'peak ' + fmtInt(maxReq);
+    $('tok-peak').textContent = 'peak ' + fmtTokens(maxTok);
+
+    var axis = '';
+    [0, Math.floor((range.length - 1) / 2), range.length - 1].forEach(function (i, k) {
+      var cls = k === 0 ? 'first' : (k === 2 ? 'last' : 'mid');
+      axis += '<span class="' + cls + '" style="left:' + (range.length === 1 ? 0 : (i / (range.length - 1) * 100)) + '%">' + fmtDay(range[i].date) + '</span>';
+    });
+    $('hist-axis').innerHTML = axis;
+
+    renderDayDetail(state.selectedDay);
+
+    var gapN = missingCount(range.length);
+    var gaps = gapN ? gapN + (gapN === 1 ? ' day has' : ' days have') + ' no records. Totals use only the days with data; dashed marks show the gaps.' :
+      (range[0].date < new Date(2026, 10, 13, 9, 0, 0) ? 'The first days here are before the current monthly window. They stay in history, but not in the forecast.' : '');
+    $('hist-gaps').hidden = !gaps;
+    $('hist-gaps').textContent = gaps;
+
+    var body = '';
+    range.slice().reverse().forEach(function (d, idx) {
+      var abs = days.length - 1 - idx;
+      if (missing(abs)) {
+        body += '<tr><td>' + fmtDay(d.date) + '</td><td colspan="3">No records</td></tr>';
+      } else {
+        body += '<tr><td>' + fmtDay(d.date) + '</td><td>' + fmtInt(d.req) + '</td><td>' + fmtTokens(d.tok) + '</td><td>' + fmtPriceLong(d.price) + '</td></tr>';
+      }
+    });
+    $('hist-table').innerHTML = body;
+
+    $('hist-data').hidden = state.dataState === 'empty';
+    $('hist-empty').hidden = state.dataState !== 'empty';
+    $('view-history').querySelector('.head-tools').hidden = state.dataState === 'empty';
+  }
+
+  function renderDayDetail(abs) {
+    var day = days[abs];
+    var isMissing = missing(abs);
+    var title = (abs === TODAY_INDEX ? 'Today, ' : '') + fmtLong(day.date);
+    var todayTag = abs === TODAY_INDEX ? '<span>so far</span>' : '';
+    if (isMissing) {
+      $('day-detail').innerHTML = '<div class="day-title">' + esc(title) + '</div><p class="day-models">No records for this day. The export skipped it.</p>';
+      return;
+    }
+    var ranked = MODELS.map(function (m) {
+      return { m: m, t: m.daily[abs].t, r: m.daily[abs].r };
+    }).sort(function (a, b) { return b.t - a.t; }).slice(0, 2);
+    var top = ranked.map(function (x) {
+      return x.m.name + ' ' + (day.tok ? Math.round(x.t / day.tok * 100) : 0) + '%';
+    }).join(' · ');
+    $('day-detail').innerHTML =
+      '<div class="day-title">' + esc(title) + todayTag + '</div>' +
+      '<div class="day-metrics"><span><b>' + fmtInt(day.req) + '</b> requests</span><span><b>' + fmtTokens(day.tok) + '</b> tokens</span><span><b>' + fmtPriceLong(day.price) + '</b> list price</span></div>' +
+      '<p class="day-models">Top models by tokens: ' + esc(top) + '</p>';
+  }
+
+  function moveDay(delta) {
+    var start = days.length - state.hRange;
+    var next = Math.max(start, Math.min(days.length - 1, state.selectedDay + delta));
+    state.selectedDay = next;
+    renderHistory();
+    var host = $('hist-charts');
+    var sel = host.querySelector('.slot[tabindex="0"]');
+    if (sel) sel.focus({ preventScroll: true });
+  }
+
+  /* ---------- Models ---------- */
+
+  function filteredModels() {
+    var q = state.query.trim().toLowerCase();
+    return MODELS.filter(function (m) {
+      if (state.family !== 'all' && m.family !== state.family) return false;
+      if (state.freeOnly && !m.free) return false;
+      if (q && !(m.name.toLowerCase().indexOf(q) >= 0 || m.id.toLowerCase().indexOf(q) >= 0)) return false;
+      return true;
+    }).map(function (m) {
+      var s = statsFor(m, state.mRange);
+      return { m: m, req: s.req, tok: s.tok, price: s.price, used: s.used };
+    });
+  }
+
+  function sortModels(rows) {
+    var key = state.sort.key, dir = state.sort.dir === 'asc' ? 1 : -1;
+    return rows.slice().sort(function (a, b) {
+      var av, bv;
+      if (key === 'name') { av = a.m.name.toLowerCase(); bv = b.m.name.toLowerCase(); }
+      else if (key === 'share') { av = a.tok; bv = b.tok; }
+      else { av = a[key]; bv = b[key]; }
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+  }
+
+  function renderModels() {
+    var all = filteredModels();
+    var rows = sortModels(all);
+    var totalTok = totalTokensFor(state.mRange);
+    var totalReq = totalReqFor(state.mRange);
+    var totalPrice = totalPriceFor(state.mRange);
+    var top3 = MODELS.map(function (m) { return statsFor(m, state.mRange).tok; })
+      .sort(function (a, b) { return b - a; }).slice(0, 3)
+      .reduce(function (s, t) { return s + t; }, 0);
+    var top3pct = totalTok ? Math.round(top3 / totalTok * 100) : 0;
+
+    $('models-meta').innerHTML = '<b>' + rows.length + '</b> of ' + MODELS.length + ' models · <b>' + fmtTokens(totalTok) + '</b> tokens in range · <b>' + fmtPriceLong(totalPrice) + '</b> list price · top 3 are <b>' + top3pct + '%</b>' +
+      (function () {
+        var n = missingCount(state.mRange);
+        return n ? ' · ' + n + (n === 1 ? ' day has' : ' days have') + ' no records' : '';
+      })();
+
+    var body = '';
+    var lastGroup = null;
+    var selectedVisible = rows.some(function (r) { return r.m.id === state.selectedModel; });
+    if (!selectedVisible && rows.length) state.selectedModel = rows[0].m.id;
+
+    rows.forEach(function (r) {
+      var g = state.group === 'none' ? null : (state.group === 'free' ? (r.m.free ? 'Free models' : 'Paid models') : r.m.family);
+      if (g && g !== lastGroup) {
+        body += '<tr class="group-row"><td colspan="5">' + esc(g) + '</td></tr>';
+        lastGroup = g;
+      }
+      var share = totalTok ? r.tok / totalTok * 100 : 0;
+      body += '<tr data-id="' + r.m.id + '" tabindex="0" aria-selected="' + (r.m.id === state.selectedModel) + '">' +
+        '<td><div class="model-name">' + esc(r.m.name) + (r.m.free ? '<span class="free-tag">Free</span>' : '') + '</div><div class="model-sub">OpenCode · ' + esc(r.m.family) + '</div></td>' +
+        '<td class="num">' + fmtInt(r.req) + '</td>' +
+        '<td class="num">' + fmtTokens(r.tok) + '</td>' +
+        '<td class="num"><span class="share-cell"><span class="sharebar"><i style="width:' + share.toFixed(1) + '%"></i></span>' + Math.round(share) + '%</span></td>' +
+        '<td class="num">' + fmtPrice(r.price) + '</td>' +
+      '</tr>';
+    });
+    $('models-body').innerHTML = body;
+
+    var empty = rows.length === 0;
+    $('models-empty').hidden = !empty;
+    $('models-table').hidden = empty;
+    $('model-detail').hidden = empty;
+    $('models-empty-copy').textContent = state.query ? 'Nothing matches “' + state.query + '”. Try another name or clear the filters.' : 'Try a different family or clear the filters.';
+
+    renderModelDetail(rows);
+
+    document.querySelectorAll('#models-table th[data-sort]').forEach(function (th) {
+      var key = th.getAttribute('data-sort');
+      var active = key === state.sort.key;
+      th.setAttribute('aria-sort', active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+      var old = th.querySelector('.sort');
+      if (old) old.remove();
+      if (active) {
+        var span = document.createElement('span');
+        span.className = 'sort';
+        span.textContent = state.sort.dir === 'asc' ? '↑' : '↓';
+        th.appendChild(span);
+      }
+    });
+
+    $('models-data').hidden = state.dataState === 'empty';
+    $('models-empty-state').hidden = state.dataState !== 'empty';
+    $('view-models').querySelector('.head-tools').hidden = state.dataState === 'empty';
+  }
+
+  function renderModelDetail(rows) {
+    if (!rows) rows = filteredModels();
+    var row = rows.filter(function (r) { return r.m.id === state.selectedModel; })[0];
+    if (!row) { $('model-detail').innerHTML = ''; return; }
+    var m = row.m;
+    var allTok = totalTokensFor(state.mRange);
+    var share = allTok ? row.tok / allTok * 100 : 0;
+
+    var trend = '';
+    var start = days.length - 14;
+    var vals = [];
+    for (var i = start; i < days.length; i++) vals.push({ i: i, t: missing(i) ? 0 : m.daily[i].t });
+    var max = Math.max.apply(null, vals.map(function (v) { return v.t; }));
+    vals.forEach(function (v) {
+      var pct = max ? Math.max(4, Math.round(v.t / max * 100)) : 0;
+      var cls = 'trend-bar';
+      if (missing(v.i)) cls += ' missing';
+      else if (v.i === TODAY_INDEX) cls += ' today';
+      trend += '<i class="' + cls + '" style="height:' + (missing(v.i) ? 3 : pct) + '%" title="' + esc(fmtDay(days[v.i].date)) + ' · ' + (missing(v.i) ? 'no records' : fmtTokens(v.t) + ' tokens') + '"></i>';
+    });
+
+    $('model-detail').innerHTML =
+      '<div class="md-name">' + esc(m.name) + '</div>' +
+      '<div class="md-sub">OpenCode · ' + esc(m.family) + (m.free ? ' · Free' : '') + '</div>' +
+      '<div class="md-stats">' +
+        '<div class="md-stat"><span>Requests</span><b>' + fmtInt(row.req) + '</b></div>' +
+        '<div class="md-stat"><span>Tokens</span><b>' + fmtTokens(row.tok) + '</b></div>' +
+        '<div class="md-stat"><span>Share of tokens</span><b>' + Math.round(share) + '%</b></div>' +
+        '<div class="md-stat"><span>List price</span><b>' + fmtPrice(row.price) + '</b></div>' +
+      '</div>' +
+      '<div class="md-section"><div class="md-label">Daily tokens<span>last 14 days</span></div><div class="trend">' + trend + '</div></div>' +
+      '<div class="md-section"><div class="md-label">Token mix<span>input / output</span></div>' +
+        '<div class="mixbar"><i class="in" style="width:' + Math.round(m.inShare * 100) + '%"></i><i class="out" style="width:' + Math.round((1 - m.inShare) * 100) + '%"></i></div>' +
+        '<div class="mixlegend"><span>Input ' + Math.round(m.inShare * 100) + '%</span><span>Output ' + Math.round((1 - m.inShare) * 100) + '%</span></div>' +
+      '</div>' +
+      '<div class="md-list">' +
+        '<div><span>Context</span><b>' + fmtContext(m.context) + '</b></div>' +
+        '<div><span>Input price</span><b>' + (m.free ? '$0' : '$' + m.inP.toFixed(2) + ' / 1M') + '</b></div>' +
+        '<div><span>Output price</span><b>' + (m.free ? '$0' : '$' + m.outP.toFixed(2) + ' / 1M') + '</b></div>' +
+        '<div><span>Active</span><b>' + row.used + ' of ' + state.mRange + ' days</b></div>' +
+      '</div>' +
+      '<p class="md-foot">Share is of recorded tokens, not allowance. List price is not what you were charged.' + (m.free ? ' This model is free.' : '') + '</p>';
+  }
+
+  function clearFilters() {
+    state.query = '';
+    state.family = 'all';
+    state.freeOnly = false;
+    state.group = 'none';
+    if (state.dataState === 'noresults') {
+      state.dataState = 'normal';
+      $('state-select').value = 'normal';
+    }
+    $('model-search').value = '';
+    $('family-filter').value = 'all';
+    $('group-by').value = 'none';
+    $('free-only').checked = false;
+    renderModels();
+  }
+
+  /* ---------- Forecast ---------- */
+
+  var OBS = [0,3,6,8,11,14,17,19,21,24,26,29,32,34,37,40,43,46,50,54,59,63,68];
+  var LOW = [68,69.75,71.5,73.25,75,76.75,78.5,80.25,82];
+  var HIGH = [68,70.9,73.8,76.6,79.5,82.4,85.3,88.1,91];
+  var MID = [68,70.3,72.6,74.9,77.2,79.5,81.9,84.2,86.5];
+
+  function renderForecast() {
+    var W = 660, H = 236, L = 34, R = 20, T = 18, B = 30;
+    var x = function (i) { return L + (i / 30) * (W - L - R); };
+    var y = function (p) { return T + (1 - p / 100) * (H - T - B); };
+
+    var grid = '', ylabels = '';
+    [0,25,50,75,100].forEach(function (p) {
+      grid += '<line class="fc-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(p) + '" y2="' + y(p) + '"/>';
+      ylabels += '<text class="fc-txt" x="' + (L - 7) + '" y="' + (y(p) + 4) + '" text-anchor="end">' + p + '%</text>';
+    });
+
+    var obsPath = OBS.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p).toFixed(1); }).join(' ');
+    var midPath = MID.map(function (p, i) { return (i ? 'L' : 'M') + x(22 + i).toFixed(1) + ' ' + y(p).toFixed(1); }).join(' ');
+    var lowPts = LOW.map(function (p, i) { return x(22 + i).toFixed(1) + ' ' + y(p).toFixed(1); });
+    var highPts = HIGH.map(function (p, i) { return x(22 + i).toFixed(1) + ' ' + y(p).toFixed(1); }).reverse();
+    var band = 'M' + lowPts.join(' L') + ' L' + highPts.join(' L') + ' Z';
+
+    var xlabels = '';
+    [[0,'Nov 13'],[8,'Nov 21'],[16,'Nov 29'],[22,'Dec 5'],[30,'Dec 13']].forEach(function (pair, idx) {
+      var anchor = idx === 0 ? 'start' : (idx === 4 ? 'end' : 'middle');
+      xlabels += '<text class="fc-txt" x="' + x(pair[0]) + '" y="' + (H - 8) + '" text-anchor="' + anchor + '">' + pair[1] + '</text>';
+    });
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly allowance projection: observed 68 percent today, projected 82 to 91 percent at reset.">' +
+      grid + ylabels +
+      '<path class="fc-band" d="' + band + '"/>' +
+      '<path class="fc-obs" d="' + obsPath + '"/>' +
+      '<path class="fc-proj" d="' + midPath + '"/>' +
+      '<line class="fc-today" x1="' + x(22) + '" x2="' + x(22) + '" y1="' + T + '" y2="' + (H - B) + '"/>' +
+      '<line class="fc-reset" x1="' + x(30) + '" x2="' + x(30) + '" y1="' + T + '" y2="' + (H - B) + '"/>' +
+      '<text class="fc-txt-ink" x="' + (x(22) - 6) + '" y="' + (y(68) - 8) + '" text-anchor="end">Today 68%</text>' +
+      '<text class="fc-txt-ink" x="' + (x(30) - 3) + '" y="' + (y(91) - 7) + '" text-anchor="end">91%</text>' +
+      '<text class="fc-txt-ink" x="' + (x(30) - 3) + '" y="' + (y(82) + 12) + '" text-anchor="end">82%</text>' +
+      '<text class="fc-txt" x="' + (x(26)) + '" y="' + (y(86) - 10) + '" text-anchor="middle">projected</text>' +
+      xlabels +
+    '</svg>';
+
+    $('fc-chart').innerHTML = svg;
+    var blocked = state.dataState === 'unauthorized' || state.dataState === 'forbidden';
+    var warm = state.dataState === 'warmup';
+    $('fc-data').hidden = blocked || warm;
+    $('fc-warm').hidden = !warm;
+    $('fc-blocked').hidden = !blocked;
+  }
+
+  /* ---------- State banners and freshness ---------- */
+
+  var STATE_COPY = {
+    stale: { tone:'amber', icon:'i-warning', text:'Last updated 3 hours ago. Your allowance may have changed.', actions:'<button type="button" data-retry>Refresh</button>' },
+    offline: { tone:'grey', icon:'i-warning', text:'You are offline. Showing the last reading from 2:14 PM.', actions:'<button type="button" data-retry>Try again</button>' },
+    unauthorized: { tone:'red', icon:'i-key', text:'OpenCode rejected your API key. Live usage is paused; history and model usage are still available from the last export.', actions:'<button type="button" data-open-settings>Open Settings</button><button type="button" data-retry>Check again</button>' },
+    forbidden: { tone:'red', icon:'i-key', text:'This key cannot read live usage. Add the Usage › Read permission in the OpenCode Console. History and model usage are still available.', actions:'<a href="https://opencode.ai/console" target="_blank" rel="noreferrer">Open Console settings</a><button type="button" data-retry>Check again</button>' },
+    throttled: { tone:'amber', icon:'i-warning', text:'OpenCode is rate limiting requests. The next check can run in 40 seconds.', actions:'<button type="button" disabled>Try again · 40s</button>' },
+    partial: { tone:'grey', icon:'i-warning', text:'Today is still in progress. Two of the last 30 days have no records; totals use only the days with data.', actions:'<button type="button" data-retry>Refresh</button>' }
+  };
+
+  function renderBanner() {
+    var copy = STATE_COPY[state.dataState];
+    if (!copy) { $('banner-slot').innerHTML = ''; return; }
+    $('banner-slot').innerHTML = '<div class="banner ' + copy.tone + '" role="status">' +
+      '<svg class="ico"><use href="#' + copy.icon + '"/></svg>' +
+      '<span class="banner-text">' + copy.text + '</span>' +
+      '<span class="banner-actions">' + copy.actions + '</span>' +
+    '</div>';
+  }
+
+  function renderFreshness() {
+    var text = 'Meter 2 min · History 2 min';
+    var dot = '';
+    if (state.dataState === 'loading') { text = 'Checking…'; dot = 'grey'; }
+    else if (state.dataState === 'stale') { text = 'Meter 3 hr · History 3 hr'; dot = 'amber'; }
+    else if (state.dataState === 'offline') { text = 'Offline · last 2:14 PM'; dot = 'grey'; }
+    else if (state.dataState === 'empty') { text = 'Meter 2 min · No history yet'; }
+    else if (state.dataState === 'unauthorized' || state.dataState === 'forbidden') { text = 'Meter unavailable · History 2 min'; dot = 'red'; }
+    else if (state.dataState === 'throttled') { text = 'Rate limited'; dot = 'amber'; }
+    $('fresh-text').textContent = text;
+    $('fresh-dot').className = 'dot ' + dot;
+    var old = $('freshness').querySelector('.spinner');
+    if (state.dataState === 'loading' && !old) {
+      var sp = document.createElement('span');
+      sp.className = 'spinner';
+      $('freshness').insertBefore(sp, $('fresh-dot'));
+      $('fresh-dot').hidden = true;
+    } else if (state.dataState !== 'loading') {
+      if (old) old.remove();
+      $('fresh-dot').hidden = false;
+    }
+    if (state.variant === 'band') $('band-slot').innerHTML = bandMarkup();
+  }
+
+  function applyState() {
+    document.body.setAttribute('data-state', state.dataState);
+    renderBanner();
+    renderFreshness();
+    applyOverviewState();
+    renderHistory();
+    renderModels();
+    renderForecast();
+  }
+
+  function setDataState(s) {
+    if (s !== 'noresults' && state.query === 'zzz-no-match') {
+      state.query = '';
+      $('model-search').value = '';
+    }
+    state.dataState = s;
+    $('state-select').value = s;
+    if (s === 'warmup') setView('forecasts', { silent: true });
+    else if (s === 'noresults') {
+      state.query = 'zzz-no-match';
+      $('model-search').value = state.query;
+      setView('models', { silent: true });
+    } else if (s === 'empty') setView('history', { silent: true });
+    if (s === 'loading') {
+      announce('Checking OpenCode for a fresh reading.');
+      setTimeout(function () {
+        if (state.dataState !== 'loading') return;
+        state.dataState = 'normal';
+        $('state-select').value = 'normal';
+        applyState();
+        announce('Updated just now.');
+      }, 1400);
+    }
+    applyState();
+    if (s !== 'loading') announce('State: ' + s + '.');
+  }
+
+  /* ---------- Settings ---------- */
+
+  var PANES = {
+    connection:
+      '<h2>Connection</h2><p class="pane-sub">GoBar reads usage and models. It never changes your allowance.</p>' +
+      '<div class="setting-row"><div class="setting-main"><div class="setting-name">OpenCode Go</div><div class="status-line"><span class="dot"></span>Key ending 7f2a · valid</div><div class="setting-note">Stored in your Mac’s Keychain.</div></div><button class="btn" type="button" data-toast>Replace key…</button></div>' +
+      '<div class="setting-row"><div class="setting-main"><div class="setting-name">Sign out</div><div class="setting-note">Removes the key. Your 30 days of history stay on this Mac.</div></div><button class="btn danger" type="button" data-toast>Sign out</button></div>',
+    data:
+      '<h2>Data</h2><p class="pane-sub">History is local and read-only. The export is best effort.</p>' +
+      '<div class="setting-row"><div class="setting-main"><div class="setting-name">History</div><div class="setting-note">Keep the last 30 days. Older days are dropped automatically.</div></div><span class="chip">30 days</span></div>' +
+      '<div class="setting-row"><div class="setting-main"><div class="setting-name">Daily export</div><div class="setting-note">A CSV of requests and tokens, saved in Application Support.</div></div><button class="btn" type="button" data-toast>Reveal folder</button></div>' +
+      '<div class="setting-row"><div class="setting-main"><div class="setting-name">Delete all local data</div><div class="setting-note">Removes history and the key. This cannot be undone.</div></div><button class="btn danger" type="button" data-toast>Delete…</button></div>',
+    about:
+      '<div class="about-mark"><svg class="ico"><use href="#i-overview"/></svg></div>' +
+      '<h2>GoBar 0.1.0</h2><p class="pane-sub">A read-only allowance meter for OpenCode Go. It shows the meter, 30 days of history, and a monthly forecast. It never changes your allowance and never turns dollars into an allowance number.</p>' +
+      '<div class="setting-row"><div class="setting-main"><div class="setting-name">Prototype</div><div class="setting-note">Built for issue #14. Sample data; no network calls from this page.</div></div></div>'
+  };
+
+  function renderSettingsPane() {
+    $('settings-pane').innerHTML = PANES[state.settingsPane];
+    document.querySelectorAll('[data-pane]').forEach(function (b) {
+      b.setAttribute('aria-current', String(b.getAttribute('data-pane') === state.settingsPane));
+    });
+  }
+
+  function openSettings() {
+    state.settingsOpen = true;
+    $('settings').hidden = false;
+    renderSettingsPane();
+    $('open-settings').setAttribute('aria-expanded', 'true');
+    announce('Settings opened in a separate window.');
+  }
+
+  function closeSettings() {
+    if (!state.settingsOpen) return;
+    state.settingsOpen = false;
+    $('settings').hidden = true;
+    $('open-settings').setAttribute('aria-expanded', 'false');
+    $('settings-toast').classList.remove('show');
+    announce('Settings closed.');
+  }
+
+  var toastTimer = null;
+  function showToast() {
+    var t = $('settings-toast');
+    t.textContent = 'Prototype only — nothing changed.';
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  /* ---------- Events ---------- */
+
+  function wire() {
+    document.querySelectorAll('[data-variant]').forEach(function (b) {
+      b.addEventListener('click', function () { setVariant(b.getAttribute('data-variant')); });
+    });
+    document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+      b.addEventListener('click', function () { applyTheme(b.getAttribute('data-theme-set')); });
+    });
+    $('state-select').addEventListener('change', function () { setDataState(this.value); });
+
+    document.addEventListener('click', function (e) {
+      var view = e.target.closest('[data-view]');
+      if (view) { setView(view.getAttribute('data-view')); return; }
+      var anchor = e.target.closest('[data-anchor]');
+      if (anchor) { setView(anchor.getAttribute('data-anchor')); return; }
+      var goto = e.target.closest('[data-goto]');
+      if (goto) { setView(goto.getAttribute('data-goto')); return; }
+      if (e.target.closest('[data-retry]')) { recover(); return; }
+      if (e.target.closest('[data-open-settings]')) { openSettings(); return; }
+      if (e.target.closest('[data-hrange]')) {
+        state.hRange = Number(e.target.closest('[data-hrange]').getAttribute('data-hrange'));
+        document.querySelectorAll('[data-hrange]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-hrange')) === state.hRange));
+        });
+        state.selectedDay = TODAY_INDEX;
+        renderHistory();
+        return;
+      }
+      if (e.target.closest('[data-mrange]')) {
+        state.mRange = Number(e.target.closest('[data-mrange]').getAttribute('data-mrange'));
+        document.querySelectorAll('[data-mrange]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-mrange')) === state.mRange));
+        });
+        renderModels();
+        return;
+      }
+      var thr = e.target.closest('#models-table th[data-sort]');
+      if (thr) {
+        var key = thr.getAttribute('data-sort');
+        if (state.sort.key === key) state.sort.dir = state.sort.dir === 'asc' ? 'desc' : 'asc';
+        else { state.sort.key = key; state.sort.dir = key === 'name' ? 'asc' : 'desc'; }
+        renderModels();
+        return;
+      }
+      var row = e.target.closest('#models-body tr[data-id]');
+      if (row) {
+        state.selectedModel = row.getAttribute('data-id');
+        renderModels();
+        announce('Selected ' + row.querySelector('.model-name').textContent.trim() + '.');
+        return;
+      }
+      var slot = e.target.closest('.slot');
+      if (slot) {
+        state.selectedDay = Number(slot.getAttribute('data-day'));
+        renderHistory();
+        var sel = $('hist-charts').querySelector('.slot[tabindex="0"]');
+        if (sel) sel.focus({ preventScroll: true });
+      }
+    });
+
+    $('models-body').addEventListener('keydown', function (e) {
+      var row = e.target.closest('tr[data-id]');
+      if (!row) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        state.selectedModel = row.getAttribute('data-id');
+        renderModels();
+      }
+    });
+
+    $('model-search').addEventListener('input', function () {
+      state.query = this.value;
+      if (state.dataState === 'noresults') {
+        state.dataState = 'normal';
+        $('state-select').value = 'normal';
+        applyState();
+      }
+      renderModels();
+    });
+    $('family-filter').addEventListener('change', function () { state.family = this.value; renderModels(); });
+    $('free-only').addEventListener('change', function () { state.freeOnly = this.checked; renderModels(); });
+    $('group-by').addEventListener('change', function () { state.group = this.value; renderModels(); });
+    $('clear-filters').addEventListener('click', clearFilters);
+
+    $('hist-charts').addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); moveDay(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); moveDay(-1); }
+      else if (e.key === 'Home') { e.preventDefault(); state.selectedDay = days.length - state.hRange; renderHistory(); }
+      else if (e.key === 'End') { e.preventDefault(); state.selectedDay = TODAY_INDEX; renderHistory(); }
+    });
+
+    $('view-host').addEventListener('scroll', function () {
+      if (state.variant !== 'scroll') return;
+      var host = this;
+      var hostTop = host.getBoundingClientRect().top;
+      var current = NAV[0].id;
+      NAV.forEach(function (n) {
+        var s = $('view-' + n.id);
+        if (s.getBoundingClientRect().top - hostTop <= 60) current = n.id;
+      });
+      if (current !== state.view) {
+        state.view = current;
+        syncNav();
+      }
+    });
+
+    $('refresh').addEventListener('click', refreshNow);
+    $('open-settings').addEventListener('click', function () {
+      if (state.settingsOpen) closeSettings(); else openSettings();
+    });
+    $('close-settings').addEventListener('click', closeSettings);
+    document.querySelectorAll('[data-pane]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.settingsPane = b.getAttribute('data-pane');
+        renderSettingsPane();
+      });
+    });
+    $('settings').addEventListener('click', function (e) {
+      if (e.target.closest('[data-toast]')) showToast();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      var meta = e.metaKey || e.ctrlKey;
+      if (meta && e.key === ',') { e.preventDefault(); if (state.settingsOpen) closeSettings(); else openSettings(); return; }
+      if (e.key === 'Escape' && state.settingsOpen) { e.preventDefault(); closeSettings(); return; }
+      if (meta && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); refreshNow(); return; }
+      if (meta && '1234'.indexOf(e.key) >= 0) {
+        e.preventDefault();
+        setView(NAV[Number(e.key) - 1].id);
+      }
+    });
+  }
+
+  var refreshTimer = null;
+  function refreshNow() {
+    if (refreshTimer) return;
+    announce('Refreshing.');
+    $('state-select').value = 'loading';
+    state.dataState = 'loading';
+    applyState();
+    refreshTimer = setTimeout(function () {
+      refreshTimer = null;
+      state.dataState = 'normal';
+      $('state-select').value = 'normal';
+      applyState();
+      announce('Updated just now.');
+    }, 900);
+  }
+
+  function recover() {
+    state.dataState = 'normal';
+    $('state-select').value = 'normal';
+    if (state.query === 'zzz-no-match') {
+      state.query = '';
+      $('model-search').value = '';
+    }
+    applyState();
+    announce('Updated just now.');
+  }
+
+  /* ---------- Boot ---------- */
+
+  function boot() {
+    var families = MODELS.map(function (m) { return m.family; }).filter(function (f, i, a) { return a.indexOf(f) === i; }).sort();
+    var sel = $('family-filter');
+    families.forEach(function (f) {
+      var opt = document.createElement('option');
+      opt.value = f; opt.textContent = f;
+      sel.appendChild(opt);
+    });
+
+    var settingsEl = $('settings');
+    settingsEl.parentNode.removeChild(settingsEl);
+    document.querySelector('.stage').appendChild(settingsEl);
+
+    state.theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    renderCells();
+    applyTheme(state.theme);
+    renderChrome();
+    applyLayout();
+    applyState();
+    wire();
+    renderModels();
+    renderForecast();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
